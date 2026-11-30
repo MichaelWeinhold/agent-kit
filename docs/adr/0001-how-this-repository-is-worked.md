@@ -1,7 +1,7 @@
 # 1. How this repository is worked
 
-- **Status:** Accepted
-- **Date:** 2026-11-27
+- **Status:** Proposed
+- **Date:** 2026-11-30
 
 In the context of a workflow kit whose code agents write and one person steers, facing
 agents that rebuild a procedure from memory and repositories that inherit every rule, we
