@@ -35,6 +35,9 @@ other repositories as a pinned copy. → README; issue 1 for the plan.
 **Read `docs/adr/` for any decision you are about to revisit.** It records what
 was rejected and the condition that would reopen it.
 
+**Only an `Accepted` ADR is in force.** Read a `Proposed` one as background, never as a
+decision to follow.
+
 **Start a research issue's implementation only after its ADR is accepted.**
 
 ## Architecture rules

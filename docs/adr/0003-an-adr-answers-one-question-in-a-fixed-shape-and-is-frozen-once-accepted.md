@@ -1,7 +1,7 @@
 # 3. An ADR answers one question, in a fixed shape, and is frozen once accepted
 
-- **Status:** Accepted
-- **Date:** 2026-11-27
+- **Status:** Proposed
+- **Date:** 2026-11-30
 - **Issue:** #5
 
 In the context of a decision log agents read more than the operator does, facing records
