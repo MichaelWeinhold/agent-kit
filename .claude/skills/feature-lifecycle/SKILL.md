@@ -203,9 +203,10 @@ issue.** → ADR 0001, D9.
 
 ## A research issue is different
 
-A research issue ends in an **accepted ADR** under `docs/adr/`, and no implementation
-starts before that. **File each change the ADR recommends as its own follow-up issue
-under the research issue**, before the ADR's pull request merges:
+A research issue ends in an **accepted ADR** under `docs/adr/`, written by the
+`writing-an-adr` skill, and no implementation starts before that. **File each change the
+ADR recommends as its own follow-up issue under the research issue**, before the ADR's
+pull request merges:
 
 ```bash
 gh issue create --parent <the research issue>
