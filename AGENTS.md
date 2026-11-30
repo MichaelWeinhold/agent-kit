@@ -12,7 +12,7 @@ second place gets a pointer. How it is worded → `.claude/rules/instruction-fil
 |---|---|
 | an invariant, a command, or anything that constrains a change | this file |
 | rationale, narrative, or anything explaining *why* | `README.md` |
-| a decision, what was rejected, and what would reopen it | `docs/adr/` |
+| a decision, what was rejected, and what would reopen it | `docs/adr/`, by `writing-an-adr` |
 | a multi-step procedure | `.claude/skills/<name>/SKILL.md` |
 | true only inside one directory | `.claude/rules/<name>.md`, with `paths:` |
 | something that must hold whatever an agent decides | `.claude/settings.json` or `.claude/hooks/` |
@@ -75,6 +75,7 @@ uv run python scripts/check_instructions.py
 | `.claude/skills/feature-lifecycle/SKILL.md` | before starting any feature, fix or chore; before every commit; before reporting anything finished |
 | `.claude/skills/picking-the-next-issue/SKILL.md` | when told to pick the next issue, before choosing one |
 | `.claude/skills/grooming-an-issue/SKILL.md` | when an issue number or a description is handed over, before a branch is cut |
+| `.claude/skills/writing-an-adr/SKILL.md` | before creating or editing any file in `docs/adr/` |
 
 These are mechanisms, and hold whether or not a procedure is read:
 

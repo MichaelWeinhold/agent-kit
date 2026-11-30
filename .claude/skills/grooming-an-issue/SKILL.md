@@ -61,6 +61,7 @@ assumptions were marked. Then follow the groomed issue.
 
 Groom it the same way, but its **Done when** names an ADR: `docs/adr/NNNN-*.md` merged
 with `Status: Accepted`, answering the questions the issue raises, with a
-rejected-alternatives section and the condition that would reopen each one. No
-implementation starts before that ADR is accepted. What the ADR then opens, and when the
-research issue closes, is `feature-lifecycle`, steps 5 and 7.
+rejected-alternatives section and the condition that would reopen each one, written by
+the `writing-an-adr` skill. No implementation starts before that ADR is accepted. What
+the ADR then opens, and when the research issue closes, is `feature-lifecycle`, steps 5
+and 7.
