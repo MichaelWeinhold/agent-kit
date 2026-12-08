@@ -7,7 +7,7 @@ paths:
 
 The `check` job in `checks.yml` runs exactly the `## Tooling` block of `AGENTS.md`, in
 that order, after its `uv sync --locked`. `scripts/check_instructions.py` compares the two
-lists for **equality**, so add a flag on both sides or neither. → ADR 0001, D3.
+lists for **equality**, so add a flag on both sides or neither. → ADR 0005, D1.
 
 **Never skip a check, mark it `continue-on-error`, or make it conditional on the changed
 paths.**
@@ -39,7 +39,7 @@ Two more workflow files are **not** entry points:
 | Workflow | Trigger | What it does |
 |---|---|---|
 | `pr-closes.yml` | PR into `main`, including on `edited` | One gate on the PR's closing references. Calls nothing. |
-| `pr-dependencies.yml` | PR into `main`, including on `edited` | One gate: each package new in `pyproject.toml` has its `## Dependency:` section in the PR body. Calls nothing. → ADR 0001, D7. |
+| `pr-dependencies.yml` | PR into `main`, including on `edited` | One gate: each package new in `pyproject.toml` has its `## Dependency:` section in the PR body. Calls nothing. → ADR 0009, D1. |
 
 **Adding a check means editing `checks.yml` and the `## Tooling` block in `AGENTS.md`, in
 the same commit.**
@@ -47,15 +47,15 @@ the same commit.**
 Two kinds of check stay out of the `check` job:
 
 - **A check that needs the network or a credential.** `scripts/check_issue_umbrellas.py`
-  runs on demand. → ADR 0001, D4.
+  runs on demand. → ADR 0005, D3.
 - **A gate that reads the pull request itself.** `pr-closes.yml` and `pr-dependencies.yml`
   keep their own file, trigger and `concurrency` group: `checks.yml` also runs where no PR
-  body exists. → ADR 0001, D3.
+  body exists. → ADR 0005, D2.
 
 ## Releases
 
 A release is a tag on `main`, cut by hand; nothing in the pipeline publishes or tags.
-→ ADR 0001, D6.
+→ ADR 0008, D1.
 
 ## Adding a check that touches history
 

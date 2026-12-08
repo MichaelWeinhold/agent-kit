@@ -108,7 +108,7 @@ def problems(added: frozenset[str], body: str) -> list[str]:
         if answers is None:
             found.append(
                 f"{name} is new in {MANIFEST} and the PR body has no '## Dependency: {name}' "
-                "section. ADR 0001, D7: a package is added only when it is worth it, and the "
+                "section. ADR 0009, D1: a package is added only when it is worth it, and the "
                 f"pull request says why, answering each question:\n{template(name)}"
             )
             continue
@@ -120,7 +120,7 @@ def problems(added: frozenset[str], body: str) -> list[str]:
         if missing:
             found.append(
                 f"'## Dependency: {name}' answers no numbered item for: "
-                f"{'; '.join(missing)}. ADR 0001, D7 asks all six."
+                f"{'; '.join(missing)}. ADR 0009, D1 asks all six."
             )
     return found
 

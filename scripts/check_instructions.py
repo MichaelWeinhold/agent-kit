@@ -287,7 +287,7 @@ def combined_problems(root: Path) -> list[str]:
         f"the always-on set is {total} lines and the combined ceiling is "
         f"{COMBINED_LIMIT} — {names}. The per-file limit of {LIMIT} is satisfied by "
         f"splitting one file in two, so this is the number that catches regrowth. "
-        f"{RELOCATE} → ADR 0001, D1."
+        f"{RELOCATE} → ADR 0004, D3."
     ]
 
 
@@ -295,7 +295,7 @@ def on_demand_problems(root: Path) -> list[str]:
     loaded = on_demand(root)
     found = [
         f"{path.relative_to(root).as_posix()} is {count} lines and the limit is {limit}. "
-        "Split the procedure or move its rationale into an ADR. → ADR 0001, D1."
+        "Split the procedure or move its rationale into an ADR. → ADR 0004, D3."
         for path, count, limit in loaded
         if count > limit
     ]
@@ -304,7 +304,7 @@ def on_demand_problems(root: Path) -> list[str]:
         found.append(
             f"the skills and path-scoped rules are {total} lines and the on-demand ceiling is "
             f"{ON_DEMAND_LIMIT}. Trim them to .claude/rules/instruction-files.md. "
-            "→ ADR 0001, D1."
+            "→ ADR 0004, D3."
         )
     return found
 
@@ -315,7 +315,7 @@ def width_problems(root: Path) -> list[str]:
         name = path.relative_to(root).as_posix()
         found += [
             f"{name}:{number} is {len(line)} characters of prose and the limit is "
-            f"{PROSE_WIDTH}. Rewrap it; fenced code and tables are exempt. → ADR 0001, D1."
+            f"{PROSE_WIDTH}. Rewrap it; fenced code and tables are exempt. → ADR 0004, D3."
             for number, line in prose_lines(path.read_text(encoding="utf-8"))
             if len(line) > PROSE_WIDTH
         ]
@@ -329,13 +329,13 @@ def manual_steps_problems(root: Path) -> list[str]:
         found.append(
             f"{MANUAL_STEPS.as_posix()} is {count} lines and the ceiling is "
             f"{MANUAL_STEPS_INDEX_CEILING}. It holds the rules and one row per file; move "
-            f"anything else into the file for its subsystem. → ADR 0001, D8."
+            f"anything else into the file for its subsystem. → ADR 0010, D3."
         )
     found += [
         f"{path.relative_to(root).as_posix()} is {count} lines and the ceiling is "
         f"{MANUAL_STEPS_FILE_CEILING}. Move the record into the subsystem's history file, "
         "rationale for a tracked file into a README.md beside it, "
-        "or a second subsystem into a file of its own. → ADR 0001, D8."
+        "or a second subsystem into a file of its own. → ADR 0010, D3."
         for path in manual_steps_files(root)
         if (count := line_count(path)) > MANUAL_STEPS_FILE_CEILING
     ]
@@ -394,7 +394,7 @@ def settings_problems(root: Path) -> list[str]:
             found.append(
                 f"{SETTINGS} sets {name} to {json.dumps(actual)} and it must be "
                 f"{json.dumps(expected)}; a value of the wrong type is discarded in "
-                "silence. → ADR 0001, D9."
+                "silence. → ADR 0011, D2."
             )
     return found
 
@@ -445,7 +445,7 @@ def gate_problems(root: Path) -> list[str]:
     return [
         f"{GATE} does not grant {permission}. Without it the GraphQL call for "
         "closingIssuesReferences succeeds and returns an empty list, so the gate passes "
-        "every pull request in silence. → ADR 0001, D3."
+        "every pull request in silence. → ADR 0001, D4."
         for permission in GATE_PERMISSIONS
         if permission not in declared
     ]
