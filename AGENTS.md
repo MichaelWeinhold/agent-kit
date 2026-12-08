@@ -86,6 +86,8 @@ These are mechanisms, and hold whether or not a procedure is read:
 - `.claude/hooks/git_commit_guard.py` refuses a commit on `main`, a branch named none of
   `feat/`, `fix/` and `chore/`, or a branch this session did not switch to; a message
   with a body; a malformed prefix; and any AI author, co-author or session trailer.
+- `.claude/hooks/edit_guard.py` refuses an edit in a checkout of this repository on a
+  branch the commit guard would refuse a commit on.
 
 **Work in a tree no other session is holding.** Another session already in this
 checkout means a `git worktree` instead. → ADR 0001, D5.
