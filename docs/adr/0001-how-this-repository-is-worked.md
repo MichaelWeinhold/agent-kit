@@ -6,9 +6,10 @@
 In the context of a workflow kit whose code agents write and one person steers, facing
 agents that rebuild a procedure from memory and repositories that inherit every rule, we
 decided for short markdown instruction files, one path from issue to squash merge held by
-a commit guard and a ruleset, and one list of checks run locally and in CI, and against a
-human review gate and a release branch, to achieve rules that hold whether or not an agent
-has read them, accepting an issue, a branch and a green pipeline for every change.
+a commit guard and a ruleset, one list of checks run locally and in CI, and the operator's
+look at every green pull request, and against a required approval and a release branch, to
+achieve rules that hold whether or not an agent has read them, accepting an issue, a
+branch, a green pipeline and the operator's word for every change.
 
 ## Context
 
@@ -96,12 +97,19 @@ another worktree holds, so no session can switch the branch under another or com
 it. A session claims its issue with `scripts/next_issue.py`, which writes the claim as a
 ref under `refs/claims/` on the remote, so each issue has one holder.
 
+### D11 — The operator merges a green pull request, unless they waived the look
+
+A session hands a green pull request to the operator and merges it only on their word. A
+session merges on green by itself only when the operator said beforehand that they will
+not look at it. The look is a step of the workflow, not a ruleset approval.
+
 ## Rejected alternatives
 
 | Option | For | Why not | Reopens if |
 |---|---|---|---|
 | XML-structured or YAML rule files | D1 | clients read them as text; markdown with frontmatter is what every agent client ships | a client defines a structured format it enforces |
-| A human review gate | D2 | with one maintainer, a required approval is self-approval | a second person has push access |
+| A required approval in the ruleset | D2, D11 | with one maintainer, a required approval is self-approval | a second person has push access |
+| Merge on green by itself, always | D11 | a change reaches `main` that the operator never saw | never; the operator waives the look per change |
 | Look for another session, and share the checkout while none is there | D10 | the look is a moment: a session arriving after it switches the branch under the first, and a commit lands on the wrong branch | the client isolates each session's working tree by itself |
 | A `production` branch, as repositories that run a host or a device keep | D6 | there is nothing to promote; a tag pins exactly the commit a consumer needs | the kit grows something that runs somewhere on its own |
 
@@ -114,7 +122,9 @@ started with.
   agent has read it.
 - **Good:** a repository that takes the kit inherits rules that were argued once, in
   writing.
+- **Good:** the operator sees every change before it reaches `main`, unless they waived it.
 - **Bad:** every change, a typo included, costs an issue, a branch and a green pipeline.
+- **Bad:** a green pull request waits for the operator; a session cannot finish alone.
 - **Bad:** the size ceilings force a split before a file feels full.
 - **Bad:** every issue pays for a worktree: its own `uv sync`, and a directory under
   `.claude/worktrees/` until the merge removes it.
@@ -129,3 +139,4 @@ started with.
 - D6: the branch ruleset, as `AGENTS.md`, *How work happens here*, describes it.
 - D7: `pr-dependencies.yml`.
 - D10: `scripts/next_issue.py`, and `feature-lifecycle`, step 2.
+- D11: `feature-lifecycle`, steps 6 and 7; `AGENTS.md`, *How work happens here*.

@@ -6,7 +6,7 @@ description: The Definition of Done for this repository — issue, feature branc
 # Working a change from issue to merge
 
 A change is **done** only when every step below has happened, **in this order**. Until
-then, never report it as finished or hand it over.
+then, never report it as finished.
 
 Keep this checklist in the session and tick each line as it happens:
 
@@ -16,8 +16,8 @@ Keep this checklist in the session and tick each line as it happens:
 - [ ] 3. Local checks green; on a bug, the red test came first
 - [ ] 4. One-line prefixed commit, pushed
 - [ ] 5. PR open, closing references read back
-- [ ] 6. Pipeline finished and green
-- [ ] 7. Merged at the green commit, parent count read, /clear asked for
+- [ ] 6. Pipeline finished and green, handed to the operator
+- [ ] 7. Merged at the green commit on the operator's word, parent count read, /clear asked for
 ```
 
 Read a reference file when its case applies, and only then:
@@ -145,7 +145,13 @@ Fix, commit, push, and wait again until green. If the branch is behind, rebase o
 git fetch origin && git rebase origin/main && git push --force-with-lease
 ```
 
+**Once green, hand the PR to the operator**: its number, the green commit, and what to
+look at. Report it as ready for their look, never as finished. → ADR 0001, D11.
+
 ## 7. It is merged
+
+**Merge only on the operator's word**, or on green by itself when they said beforehand
+they will not look at it. A push after their word is a new head: back to step 6.
 
 **Leave the worktree, then merge from the main checkout** the commit step 6 watched go
 green, and no other:

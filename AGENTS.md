@@ -92,7 +92,8 @@ on `main`. → ADR 0001, D10.
 
 **Run the checks above locally before every push**; CI confirms a green result, never
 discovers it. **Never merge a PR whose pipeline has not finished, and never bypass the
-ruleset.** There is no human review gate here: green means merge, not green means fix it.
+ruleset.** **Hand a green PR to the operator and merge it only on their word**, or on
+green by itself when they said beforehand they will not look at it. → ADR 0001, D11.
 
 **Add a package only when it is worth it.** The PR that adds one answers ADR 0001, D7's
 six questions in a `## Dependency: <name>` section per package; a version bump needs none.
