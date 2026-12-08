@@ -34,12 +34,13 @@ call rather than copy:
 | `pr.yml` | PR into `main` | The checks. This is the green light on a PR. |
 | `main.yml` | push to `main` | The checks. **Never publishes anything.** |
 
-Three more workflow files are **not** entry points:
+Four more workflow files are **not** entry points:
 
 | Workflow | Trigger | What it does |
 |---|---|---|
 | `pr-closes.yml` | PR into `main`, including on `edited` | One gate on the PR's closing references. Calls nothing. |
 | `pr-dependencies.yml` | PR into `main`, including on `edited` | One gate: each package new in `pyproject.toml` has its `## Dependency:` section in the PR body. Calls nothing. → ADR 0001, D7. |
+| `pr-bug-test.yml` | PR into `main`, including on `edited` | One gate: a PR closing a `bug` issue changes a file under `tests/`, or its body has a line `No reproduction: <why>`. Calls nothing. |
 | `close-finished-parent.yml` | an issue closed | Closes its parent, and that parent's, once every sub-issue is closed. Calls nothing. |
 
 **Adding a check means editing `checks.yml` and the `## Tooling` block in `AGENTS.md`, in
@@ -49,9 +50,9 @@ Two kinds of check stay out of the `check` job:
 
 - **A check that needs the network or a credential.** `scripts/check_issue_umbrellas.py`
   runs on demand. → ADR 0001, D4.
-- **A gate that reads the pull request itself.** `pr-closes.yml` and `pr-dependencies.yml`
-  keep their own file, trigger and `concurrency` group: `checks.yml` also runs where no PR
-  body exists. → ADR 0001, D3.
+- **A gate that reads the pull request itself.** `pr-closes.yml`, `pr-dependencies.yml`
+  and `pr-bug-test.yml` keep their own file, trigger and `concurrency` group: `checks.yml`
+  also runs where no PR body exists. → ADR 0001, D3.
 
 ## Releases
 
