@@ -14,7 +14,9 @@ uv run pytest                                   # green, and nothing else moved
 **Read the red output before continuing** — a failure on a typo or a missing import
 reproduces nothing. Commit the test and the fix together, in **one** commit.
 
-**Say out loud when it does not apply**, and name which case in the PR body:
+**Say out loud when it does not apply**, in a PR body line starting
+`No reproduction: <why>`, naming which case; the `bug-test` check fails the PR without a
+change under `tests/` or that line:
 
 - The subject is a document, a comment or a message; such an issue carries
   `documentation`, not `bug`.

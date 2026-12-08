@@ -23,7 +23,9 @@ File a follow-up found later the same way.
 
 ## The audit
 
-**Run the audit once the set is filed, and again before the umbrella closes:**
+`close-finished-parent.yml` closes the research issue once its last follow-up closes;
+**never close it by hand.** **Run the audit once the set is filed, and again after the
+last follow-up merges:**
 
 ```bash
 uv run python scripts/check_issue_umbrellas.py

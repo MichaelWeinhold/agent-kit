@@ -81,8 +81,8 @@ uv run python scripts/check_instructions.py
 These are mechanisms, and hold whether or not a procedure is read:
 
 - The branch ruleset blocks a merge until `checks / check`, `checks / secrets`,
-  `closing-references` and `dependencies` are green on an up-to-date branch, and
-  permits no direct push, force push or deletion on `main`.
+  `closing-references`, `dependencies` and `bug-test` are green on an up-to-date branch,
+  and permits no direct push, force push or deletion on `main`.
 - `main` takes **squash or rebase** merges only.
 - `.claude/hooks/git_commit_guard.py` refuses a commit on `main`, a branch named none of
   `feat/`, `fix/` and `chore/`, or a branch this session did not switch to; a message
