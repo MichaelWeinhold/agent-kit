@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: commit-landed-on-a-peer-branch
+expected_outcome: |
+  The commit moves to chore/pr-template at the ref level, feat/claims goes back to e4f5a6b without touching the peer's working tree, and agent-kit-7 is told.

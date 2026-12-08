@@ -24,3 +24,6 @@ dist/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# A skill eval run's own report.
+.claude/skills/*/evals/results/

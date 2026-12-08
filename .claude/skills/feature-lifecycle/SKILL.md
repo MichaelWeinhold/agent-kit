@@ -8,6 +8,26 @@ description: The Definition of Done for this repository — issue, feature branc
 A change is **done** only when every step below has happened, **in this order**. Until
 then, never report it as finished or hand it over.
 
+Keep this checklist in the session and tick each line as it happens:
+
+```text
+- [ ] 1. Issue claimed, groomed, reported back
+- [ ] 2. Own branch, cut from main, verified before the first edit
+- [ ] 3. Local checks green; on a bug, the red test came first
+- [ ] 4. One-line prefixed commit, pushed
+- [ ] 5. PR open, closing references read back
+- [ ] 6. Pipeline finished and green
+- [ ] 7. Merged at the green commit, parent count read, /clear asked for
+```
+
+Read a reference file when its case applies, and only then:
+
+| The case | Read |
+|---|---|
+| another session is in this checkout, or this session works in a worktree | `references/parallel-sessions.md` |
+| the issue carries `bug` | `references/bug-reproduction.md` |
+| the issue is a research issue, or its ADR's pull request is being opened | `references/research-issue.md` |
+
 ## 1. There is an issue, and it has been groomed
 
 - An issue number was handed over → groom it with the `grooming-an-issue` skill, report
@@ -26,19 +46,10 @@ Cut no branch before the issue exists and reads correctly.
 ## 2. It is on its own feature branch, cut from `main`
 
 **Find out who else is in this checkout, before the branch.** The first session in a
-checkout keeps it; a session that finds another already there works in its own worktree.
-Another agent uses `git worktree add` and `git worktree remove`; in Claude Code:
+checkout keeps it. A session that finds another already there works in its own worktree,
+by `references/parallel-sessions.md`.
 
-| Mechanism | What it does |
-|---|---|
-| `ListAgents` | lists the peer sessions; it reports a moment, so re-read it |
-| `claude --worktree <name>` | launches into a worktree, branched from `origin/main` |
-| `EnterWorktree` / `ExitWorktree` | the same mid-session, and the way back out |
-| `.claude/worktrees/` | where both of them land, one directory per worktree |
-| `SendMessage` | reaches a peer session, for the repair in step 4 |
-
-In the shared checkout only — a worktree's branch already exists, and `git checkout main`
-is refused there:
+In the shared checkout:
 
 ```bash
 git checkout main && git pull
@@ -46,47 +57,18 @@ git checkout -b <type>/<shortname>
 ```
 
 `feat/<shortname>` for a capability, `fix/<shortname>` for a bug, `chore/<shortname>` for
-the rest. **Rename a worktree's branch before the first commit**: the client cuts
-`worktree-chore+adr-x` where this requires `chore/adr-x`, so run
-`git branch -m <type>/<shortname>` inside the worktree.
+the rest.
 
 **Verify the branch before the first edit.** The commit guard refuses a wrong branch but
 cannot move work already made there.
-
-**In a shared checkout, name a revision in every content read** — `git show <ref>:<path>`,
-`git diff <refA>..<refB>`, `git ls-tree <ref>` — never `cat`, `grep -r` or a bare
-`git log`, which answer for whatever branch a peer has just checked out. Re-read a
-live-state read — `git status`, `git branch --show-current`, `git worktree list`,
-`ListAgents` — where it is used, never carried across a turn. → ADR 0001, D5.
 
 ## 3. All the checks pass locally, with no errors
 
 Run the `## Tooling` block in `AGENTS.md`, not a copy. **Never let CI be the first place
 the checks run.**
 
-### On a `bug`, the tests run twice
-
-A fix for an issue labelled `bug` starts with a test that fails **because of the bug**,
-written against the unfixed code and watched failing before a line of the fix exists:
-
-```bash
-uv run pytest tests/test_<thing>.py -k <name>   # red, and red for the bug's reason
-#   … then the fix …
-uv run pytest                                   # green, and nothing else moved
-```
-
-**Read the red output before continuing** — a failure on a typo or a missing import
-reproduces nothing. Commit the test and the fix together, in **one** commit.
-
-**Say out loud when it does not apply**, and name which case in the PR body:
-
-- The subject is a document, a comment or a message; such an issue carries
-  `documentation`, not `bug`.
-- Reproducing it would need production data, a paid provider or a real account, which
-  `AGENTS.md` forbids.
-- It happens only on a real GitHub repository. First look for the part testable here,
-  against a faked `gh` or a temporary git repository; only when nothing is left does the
-  reproduction go in the PR body.
+**On an issue labelled `bug`, a failing test comes before the fix**, by
+`references/bug-reproduction.md`.
 
 ## 4. It is committed
 
@@ -110,19 +92,7 @@ Push after each commit:
 git push -u origin <branch>
 ```
 
-### If the commit landed on a peer's branch
-
-Repair it at the ref level, so the peer's `HEAD` and working tree never move:
-
-```bash
-git branch -f <your-branch> <sha>   # the commit, onto the branch it belongs on
-git push -u origin <your-branch>
-git reset --soft <peer-tip>         # the peer's branch, back where they left it
-git restore --staged .
-```
-
-Then tell the peer — in Claude Code, `SendMessage`. **Never `git reset --hard`, check out
-the peer's branch, or force-push anything but your own branch.** → ADR 0001, D5.
+A commit that landed on a peer's branch is repaired by `references/parallel-sessions.md`.
 
 ## 5. A PR is open
 
@@ -145,15 +115,15 @@ Then read back what GitHub derived:
 gh pr view <n> --json closingIssuesReferences
 ```
 
-**An ADR's pull request must not close its research issue**, which closes when its last
-follow-up does. Write `answers issue 77`, never `Closes #77`.
-
-`pr-closes.yml` asserts both on every PR, and the ruleset requires its
+`pr-closes.yml` asserts this on every PR, and the ruleset requires its
 `closing-references` check; still read the references back. → ADR 0001, D3.
 
 ## 6. The pipeline has finished and is green
 
+Note the commit the pipeline runs on, then wait for it:
+
 ```bash
+gh pr view <n> --json headRefOid --jq .headRefOid
 gh pr checks <n> --watch
 ```
 
@@ -172,67 +142,23 @@ git fetch origin && git rebase origin/main && git push --force-with-lease
 
 ## 7. It is merged
 
+Merge the commit step 6 watched go green, and no other:
+
 ```bash
-gh pr merge <n> --squash --delete-branch
+gh pr merge <n> --squash --delete-branch --match-head-commit <sha>
 ```
 
-Only once step 6 is green. → `AGENTS.md`, *How work happens here*.
+Only once step 6 is green. A refusal means the branch moved after the pipeline ran: go
+back to step 6. → `AGENTS.md`, *How work happens here*.
+
+Work done in a worktree is merged from the main checkout, by
+`references/parallel-sessions.md`.
 
 **If the issue has a parent, read the parent's count.** `gh issue view <parent>` at `n/n`
 means this was the last open child: run `scripts/check_issue_umbrellas.py`, then close the
 parent, since GitHub does not.
 
-### If the work was done in a worktree
-
-**Leave the worktree before merging, and merge from the main checkout:**
-
-1. `ExitWorktree` with **`keep`**.
-2. `gh pr merge <n> --squash --delete-branch`, **from the main checkout**. It merges,
-   deletes both branches and removes the worktree, without touching the shared checkout.
-3. `rmdir .claude/worktrees` when it is left empty.
-4. `git pull --ff-only`.
-
-Merging from inside the worktree prints `skipping local delete`, and removing it then
-needs `discard_changes: true` or `--force` — correct, since the content is in the squash
-commit.
-
 Only now is the change done, and only now is it reported as finished.
 
 **Once the merge is reported, ask the operator for `/clear` before starting another
 issue.** → ADR 0001, D9.
-
-## A research issue is different
-
-A research issue ends in an **accepted ADR** under `docs/adr/`, written by the
-`writing-an-adr` skill, and no implementation starts before that. **File each change the
-ADR recommends as its own follow-up issue under the research issue**, before the ADR's
-pull request merges:
-
-```bash
-gh issue create --parent <the research issue>
-```
-
-File a follow-up found later the same way.
-
-**Run the audit once the set is filed, and again before the umbrella closes:**
-
-```bash
-uv run python scripts/check_issue_umbrellas.py
-```
-
-It reports an orphaned follow-up, a parent closed with children open, a parent owed a
-close, and a missing or stray ☂️.
-
-| Exit | Meaning |
-|---|---|
-| `0` | clean |
-| `1` | problems on stderr, each naming an issue number |
-| `2` | the audit could not run — `gh` failed or its JSON was the wrong shape; fix the tool |
-
-The parentless issues on **stdout** are information and do not fail the run. **Answer a
-finding with `gh issue edit`, not a commit.** It needs the network and a token, so it is
-not one of the local checks. → ADR 0001, D4; `.claude/rules/pipeline.md`, *One file,
-two entry points*.
-
-Attaching the first child puts ☂️ on the research issue's title, and it never comes off
-— `grooming-an-issue` has the form.
