@@ -43,7 +43,7 @@ no decision parentless; never mint a theme to hold one issue. What an issue *wai
 `--add-blocked-by`, which is many-to-many; an issue has at most one parent.
 
 **After attaching a parent, run `uv run python scripts/check_issue_umbrellas.py`.**
-→ `.claude/skills/feature-lifecycle/SKILL.md`, *A research issue is different*, for what
+→ `.claude/skills/feature-lifecycle/references/research-issue.md`, *The audit*, for what
 it reports and what each exit code means.
 
 ## Reading what it points at is part of grooming
@@ -63,5 +63,5 @@ Groom it the same way, but its **Done when** names an ADR: `docs/adr/NNNN-*.md` 
 with `Status: Accepted`, answering the questions the issue raises, with a
 rejected-alternatives section and the condition that would reopen each one, written by
 the `writing-an-adr` skill. No implementation starts before that ADR is accepted. What
-the ADR then opens, and when the research issue closes, is `feature-lifecycle`, steps 5
-and 7.
+the ADR then opens, and when the research issue closes, is
+`.claude/skills/feature-lifecycle/references/research-issue.md`.

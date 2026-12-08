@@ -24,10 +24,10 @@ This client also writes `.claude/settings.local.json` on an "always allow"
 answer — not gitignored, so a status read shows it. Fold it into
 `.claude/settings.json` or delete it. → `AGENTS.md`, *Where a new rule goes*.
 
-## Working beside another session
+## Working in a worktree
 
-The procedure, with this client's tools, is `feature-lifecycle` step 2. Two client
-facts constrain the commands:
+Every issue is worked in its own worktree, by `feature-lifecycle`, steps 2 and 7. Two
+client facts constrain the commands:
 
 - From inside a worktree the client refuses any git command it cannot verify as
   staying there — a command substitution is enough, and so is a heredoc that
@@ -35,6 +35,17 @@ facts constrain the commands:
   `git -C`.
 - `worktree.baseRef` is `fresh` in the settings, so a new worktree's branch
   comes off `origin/main` and not off whatever the shared checkout is on.
+
+## Changing a skill
+
+`.claude/settings.json` enables the `skill-creator` plugin. **Change a skill only with its
+evals run, the version on `main` as the baseline**, and put both pass rates in the PR.
+
+- The cases are `.claude/skills/<name>/evals/<case>/`, in the layout
+  `claude plugin eval` reads; run them by `skill-creator`, or by `claude plugin eval .`
+  from the skill directory.
+- A case's prompt runs no command and asks for the plan in `answer.md`, since a run in
+  this repository reaches GitHub.
 
 ## A check that is not in CI
 

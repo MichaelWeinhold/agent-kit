@@ -1,0 +1,25 @@
+# On a `bug`, the tests run twice
+
+Read when the issue carries `bug`.
+
+A fix for an issue labelled `bug` starts with a test that fails **because of the bug**,
+written against the unfixed code and watched failing before a line of the fix exists:
+
+```bash
+uv run pytest tests/test_<thing>.py -k <name>   # red, and red for the bug's reason
+#   … then the fix …
+uv run pytest                                   # green, and nothing else moved
+```
+
+**Read the red output before continuing** — a failure on a typo or a missing import
+reproduces nothing. Commit the test and the fix together, in **one** commit.
+
+**Say out loud when it does not apply**, and name which case in the PR body:
+
+- The subject is a document, a comment or a message; such an issue carries
+  `documentation`, not `bug`.
+- Reproducing it would need production data, a paid provider or a real account, which
+  `AGENTS.md` forbids.
+- It happens only on a real GitHub repository. First look for the part testable here,
+  against a faked `gh` or a temporary git repository; only when nothing is left does the
+  reproduction go in the PR body.
