@@ -149,7 +149,7 @@ gh pr view <n> --json closingIssuesReferences
 follow-up does. Write `answers issue 77`, never `Closes #77`.
 
 `pr-closes.yml` asserts both on every PR, and the ruleset requires its
-`closing-references` check; still read the references back. → ADR 0001, D4.
+`closing-references` check; still read the references back. → ADR 0001, D5.
 
 ## 6. The pipeline has finished and is green
 

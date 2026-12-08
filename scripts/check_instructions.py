@@ -445,7 +445,7 @@ def gate_problems(root: Path) -> list[str]:
     return [
         f"{GATE} does not grant {permission}. Without it the GraphQL call for "
         "closingIssuesReferences succeeds and returns an empty list, so the gate passes "
-        "every pull request in silence. → ADR 0001, D4."
+        "every pull request in silence. → ADR 0001, D5."
         for permission in GATE_PERMISSIONS
         if permission not in declared
     ]

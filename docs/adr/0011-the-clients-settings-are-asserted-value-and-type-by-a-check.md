@@ -23,7 +23,7 @@ the repository's rules forbid, accepting one more assertion per setting that mat
 
 It sets `includeGitInstructions` to `false`, every attribution key off, and
 `autoCompactWindow` to 200000. The repository's own procedures are the git instructions,
-and the human is the author of every change (ADR 0001, D2).
+and the human is the author of every change (ADR 0001, D3).
 
 ### D2 — `scripts/check_instructions.py` asserts each of these values and its type
 
