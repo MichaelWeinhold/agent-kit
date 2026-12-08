@@ -94,8 +94,9 @@ boolean, and the client discards a value of the wrong type silently, so
 A session works each issue in a `git worktree` of its own, cut from `origin/main`, and
 never in the shared checkout, which stays on `main`. Git refuses to check out a branch
 another worktree holds, so no session can switch the branch under another or commit to
-it. A session claims its issue with `scripts/next_issue.py`, which writes the claim as a
-ref under `refs/claims/` on the remote, so each issue has one holder.
+it. A session claims its issue with `scripts/next_issue.py`, which creates the claim as a
+ref under `refs/claims/` in the local repository, shared by all its worktrees, and only
+when that ref is absent, so each issue has one holder.
 
 ### D11 — The operator merges a green pull request, unless they waived the look
 
@@ -125,6 +126,8 @@ started with.
 - **Good:** the operator sees every change before it reaches `main`, unless they waived it.
 - **Bad:** every change, a typo included, costs an issue, a branch and a green pipeline.
 - **Bad:** a green pull request waits for the operator; a session cannot finish alone.
+- **Bad:** a session on another machine or in the cloud sees no claim; D10 holds for
+  sessions on one machine.
 - **Bad:** the size ceilings force a split before a file feels full.
 - **Bad:** every issue pays for a worktree: its own `uv sync`, and a directory under
   `.claude/worktrees/` until the merge removes it.
