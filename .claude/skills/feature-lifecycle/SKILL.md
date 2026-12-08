@@ -17,7 +17,7 @@ Keep this checklist in the session and tick each line as it happens:
 - [ ] 4. One-line prefixed commit, pushed
 - [ ] 5. PR open, closing references read back
 - [ ] 6. Pipeline finished and green, handed to the operator
-- [ ] 7. Merged at the green commit on the operator's word, parent count read, /clear asked for
+- [ ] 7. Merged at the green commit on the operator's word, umbrella audit run, /clear asked for
 ```
 
 Read a reference file when its case applies, and only then:
@@ -68,14 +68,24 @@ the rest. Run `uv sync` in the worktree before the checks.
 
 **Verify the branch before the first edit** with `git branch --show-current`. The commit
 guard refuses a wrong branch but cannot move work already made there.
+`.claude/hooks/edit_guard.py` refuses an edit on such a branch; rename it and edit again.
 
 ## 3. All the checks pass locally, with no errors
 
-Run the `## Tooling` block in `AGENTS.md`, not a copy. **Never let CI be the first place
-the checks run.**
+Run the `## Tooling` block in `AGENTS.md`, not a copy:
+
+```bash
+uv run python scripts/run_checks.py .
+```
+
+**Never let CI be the first place the checks run.** `.claude/hooks/pre_push_checks.py`
+runs the same command before every `git push` and refuses the push when it fails: fix the
+check, never the hook.
 
 **On an issue labelled `bug`, a failing test comes before the fix**, by
-`references/bug-reproduction.md`.
+`references/bug-reproduction.md`. The required `bug-test` check fails a PR that closes a
+`bug` issue and changes no file under `tests/`, unless its body has a line
+`No reproduction: <why>`.
 
 ## 4. It is committed
 
@@ -174,9 +184,10 @@ Merging from inside the worktree prints `skipping local delete`, and removing it
 needs `discard_changes: true` or `--force` — correct, since the content is in the squash
 commit.
 
-**If the issue has a parent, read the parent's count.** `gh issue view <parent>` at `n/n`
-means this was the last open child: run `scripts/check_issue_umbrellas.py`, then close the
-parent, since GitHub does not.
+**If the issue has a parent, leave the parent to the pipeline.**
+`close-finished-parent.yml` closes it once its last sub-issue closes; never close it by
+hand. Run `uv run python scripts/check_issue_umbrellas.py` after the merge, and answer a
+finding by `references/research-issue.md`, *The audit*.
 
 Only now is the change done, and only now is it reported as finished.
 
