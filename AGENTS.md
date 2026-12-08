@@ -91,6 +91,9 @@ These are mechanisms, and hold whether or not a procedure is read:
   branch the commit guard would refuse a commit on.
 - `.claude/hooks/pre_push_checks.py` refuses a `git push` until
   `scripts/run_checks.py` passes, which runs the block under *Tooling*.
+- `.claude/hooks/format_python.py` runs `ruff format` on a `.py` file after each edit in
+  a project with a `pyproject.toml` and a `.venv`. It never blocks, and never runs
+  `ruff check --fix`.
 
 **Work every issue in its own `git worktree`**, never in the shared checkout, which stays
 on `main`. → ADR 0001, D10.
