@@ -16,6 +16,7 @@ What `AGENTS.md` names as file paths, this client loads for you:
 | `.claude/hooks/git_commit_guard.py` | before every `Bash` call |
 | `.claude/hooks/pre_push_checks.py` | before every `Bash` call |
 | `.claude/hooks/edit_guard.py` | before every `Edit`, `Write` and `NotebookEdit` call |
+| `.claude/hooks/format_python.py` | after every `Edit` and `Write` call |
 
 **Never write a rule that only works when this client loads it** — another agent
 opens those files itself.
