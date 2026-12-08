@@ -87,8 +87,8 @@ These are mechanisms, and hold whether or not a procedure is read:
   `feat/`, `fix/` and `chore/`, or a branch this session did not switch to; a message
   with a body; a malformed prefix; and any AI author, co-author or session trailer.
 
-**Work in a tree no other session is holding.** Another session already in this
-checkout means a `git worktree` instead. → ADR 0001, D5.
+**Work every issue in its own `git worktree`**, never in the shared checkout, which stays
+on `main`. → ADR 0001, D10.
 
 **Run the checks above locally before every push**; CI confirms a green result, never
 discovers it. **Never merge a PR whose pipeline has not finished, and never bypass the

@@ -22,11 +22,10 @@ This client also writes `.claude/settings.local.json` on an "always allow"
 answer — not gitignored, so a status read shows it. Fold it into
 `.claude/settings.json` or delete it. → `AGENTS.md`, *Where a new rule goes*.
 
-## Working beside another session
+## Working in a worktree
 
-The procedure, with this client's tools, is
-`.claude/skills/feature-lifecycle/references/parallel-sessions.md`. Two client facts
-constrain the commands:
+Every issue is worked in its own worktree, by `feature-lifecycle`, steps 2 and 7. Two
+client facts constrain the commands:
 
 - From inside a worktree the client refuses any git command it cannot verify as
   staying there — a command substitution is enough, and so is a heredoc that

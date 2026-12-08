@@ -12,7 +12,7 @@ Keep this checklist in the session and tick each line as it happens:
 
 ```text
 - [ ] 1. Issue claimed, groomed, reported back
-- [ ] 2. Own branch, cut from main, verified before the first edit
+- [ ] 2. Own worktree and branch, cut from origin/main, verified before the first edit
 - [ ] 3. Local checks green; on a bug, the red test came first
 - [ ] 4. One-line prefixed commit, pushed
 - [ ] 5. PR open, closing references read back
@@ -24,7 +24,6 @@ Read a reference file when its case applies, and only then:
 
 | The case | Read |
 |---|---|
-| another session is in this checkout, or this session works in a worktree | `references/parallel-sessions.md` |
 | the issue carries `bug` | `references/bug-reproduction.md` |
 | the issue is a research issue, or its ADR's pull request is being opened | `references/research-issue.md` |
 
@@ -39,28 +38,36 @@ Read a reference file when its case applies, and only then:
 
 **Claim the number before grooming it**, with the session name `ListAgents` prints:
 `uv run python scripts/next_issue.py --claim <n> --by <name>`. Exit 1 names the holder:
-stop and tell the operator. → ADR 0001, D5.
+stop and tell the operator. → ADR 0001, D10.
 
 Cut no branch before the issue exists and reads correctly.
 
-## 2. It is on its own feature branch, cut from `main`
+## 2. It is in its own worktree, on its own branch cut from `origin/main`
 
-**Find out who else is in this checkout, before the branch.** The first session in a
-checkout keeps it. A session that finds another already there works in its own worktree,
-by `references/parallel-sessions.md`.
+**Work every issue in a worktree of its own, whoever else is here**, and never in the
+shared checkout, which stays on `main`. → ADR 0001, D10.
 
-In the shared checkout:
+In Claude Code, `EnterWorktree`, or `claude --worktree <shortname>` at launch; its branch
+comes off `origin/main`. **Rename that branch before the first commit**, since the client
+names it `worktree-<shortname>`:
 
 ```bash
-git checkout main && git pull
-git checkout -b <type>/<shortname>
+git branch -m <type>/<shortname>
+```
+
+Another agent:
+
+```bash
+git fetch origin
+git worktree add .claude/worktrees/<shortname> -b <type>/<shortname> origin/main
+cd .claude/worktrees/<shortname>
 ```
 
 `feat/<shortname>` for a capability, `fix/<shortname>` for a bug, `chore/<shortname>` for
-the rest.
+the rest. Run `uv sync` in the worktree before the checks.
 
-**Verify the branch before the first edit.** The commit guard refuses a wrong branch but
-cannot move work already made there.
+**Verify the branch before the first edit** with `git branch --show-current`. The commit
+guard refuses a wrong branch but cannot move work already made there.
 
 ## 3. All the checks pass locally, with no errors
 
@@ -91,8 +98,6 @@ Push after each commit:
 ```bash
 git push -u origin <branch>
 ```
-
-A commit that landed on a peer's branch is repaired by `references/parallel-sessions.md`.
 
 ## 5. A PR is open
 
@@ -142,17 +147,26 @@ git fetch origin && git rebase origin/main && git push --force-with-lease
 
 ## 7. It is merged
 
-Merge the commit step 6 watched go green, and no other:
+**Leave the worktree, then merge from the main checkout** the commit step 6 watched go
+green, and no other:
 
-```bash
-gh pr merge <n> --squash --delete-branch --match-head-commit <sha>
-```
+1. `ExitWorktree` with **`keep`**; another agent changes to the main checkout.
+2. From the main checkout:
+
+   ```bash
+   gh pr merge <n> --squash --delete-branch --match-head-commit <sha>
+   ```
+
+   It merges, deletes both branches and removes the worktree.
+3. `rmdir .claude/worktrees` when it is left empty.
+4. `git pull --ff-only`.
 
 Only once step 6 is green. A refusal means the branch moved after the pipeline ran: go
 back to step 6. → `AGENTS.md`, *How work happens here*.
 
-Work done in a worktree is merged from the main checkout, by
-`references/parallel-sessions.md`.
+Merging from inside the worktree prints `skipping local delete`, and removing it then
+needs `discard_changes: true` or `--force` — correct, since the content is in the squash
+commit.
 
 **If the issue has a parent, read the parent's count.** `gh issue view <parent>` at `n/n`
 means this was the last open child: run `scripts/check_issue_umbrellas.py`, then close the

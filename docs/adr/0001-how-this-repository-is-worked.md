@@ -1,7 +1,7 @@
 # 1. How this repository is worked
 
 - **Status:** Proposed
-- **Date:** 2026-11-30
+- **Date:** 2026-12-08
 
 In the context of a workflow kit whose code agents write and one person steers, facing
 agents that rebuild a procedure from memory and repositories that inherit every rule, we
@@ -58,13 +58,6 @@ Implementation starts once its ADR is accepted. Each change the ADR recommends i
 sub-issue of the research issue, which carries ☂️ and closes with its last child.
 `scripts/check_issue_umbrellas.py` reports orphans and parents owed a close.
 
-### D5 — Each parallel session works on its own branch
-
-A session that finds another in the checkout works in its own worktree. A session claims
-its issue with `scripts/next_issue.py`, which writes the claim as a ref under
-`refs/claims/` on the remote, so each issue has one holder. A content read in a shared
-checkout names a revision, since a peer may switch the branch underneath it.
-
 ### D6 — `main` is the one branch, and a release is a tag
 
 `main` takes squash or rebase merges, under a ruleset that binds everyone. Nothing here is
@@ -95,15 +88,24 @@ boolean, and the client discards a value of the wrong type silently, so
 `check_instructions.py` asserts each value and its type. A session ends after a merge with
 `/clear`, so the next issue starts inside that window.
 
+### D10 — Every session works in its own worktree and holds its own issue
+
+A session works each issue in a `git worktree` of its own, cut from `origin/main`, and
+never in the shared checkout, which stays on `main`. Git refuses to check out a branch
+another worktree holds, so no session can switch the branch under another or commit to
+it. A session claims its issue with `scripts/next_issue.py`, which writes the claim as a
+ref under `refs/claims/` on the remote, so each issue has one holder.
+
 ## Rejected alternatives
 
 | Option | For | Why not | Reopens if |
 |---|---|---|---|
 | XML-structured or YAML rule files | D1 | clients read them as text; markdown with frontmatter is what every agent client ships | a client defines a structured format it enforces |
 | A human review gate | D2 | with one maintainer, a required approval is self-approval | a second person has push access |
+| Look for another session, and share the checkout while none is there | D10 | the look is a moment: a session arriving after it switches the branch under the first, and a commit lands on the wrong branch | the client isolates each session's working tree by itself |
 | A `production` branch, as repositories that run a host or a device keep | D6 | there is nothing to promote; a tag pins exactly the commit a consumer needs | the kit grows something that runs somewhere on its own |
 
-D3, D4, D5, D7, D8 and D9 weighed no alternative: they record the process the repository
+D3, D4, D7, D8 and D9 weighed no alternative: they record the process the repository
 started with.
 
 ## Consequences
@@ -114,6 +116,8 @@ started with.
   writing.
 - **Bad:** every change, a typo included, costs an issue, a branch and a green pipeline.
 - **Bad:** the size ceilings force a split before a file feels full.
+- **Bad:** every issue pays for a worktree: its own `uv sync`, and a directory under
+  `.claude/worktrees/` until the merge removes it.
 
 ## Confirmation
 
@@ -122,6 +126,6 @@ started with.
 - D3: `scripts/check_instructions.py`, which compares the two lists and the gates'
   permissions.
 - D4: `scripts/check_issue_umbrellas.py`.
-- D5: `scripts/next_issue.py`, and `feature-lifecycle`, step 2.
 - D6: the branch ruleset, as `AGENTS.md`, *How work happens here*, describes it.
 - D7: `pr-dependencies.yml`.
+- D10: `scripts/next_issue.py`, and `feature-lifecycle`, step 2.
