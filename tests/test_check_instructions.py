@@ -212,7 +212,7 @@ def test_an_attribution_key_of_the_wrong_type_fails(tmp_path: Path) -> None:
     found = problems(root)
     assert len(found) == 1
     assert "attribution.commit" in found[0]
-    assert "ADR 0001, D9" in found[0]
+    assert "ADR 0011, D2" in found[0]
 
 
 def test_a_setting_with_the_wrong_value_fails(tmp_path: Path) -> None:

@@ -88,13 +88,13 @@ These are mechanisms, and hold whether or not a procedure is read:
   with a body; a malformed prefix; and any AI author, co-author or session trailer.
 
 **Work in a tree no other session is holding.** Another session already in this
-checkout means a `git worktree` instead. → ADR 0001, D5.
+checkout means a `git worktree` instead. → ADR 0007, D1.
 
 **Run the checks above locally before every push**; CI confirms a green result, never
 discovers it. **Never merge a PR whose pipeline has not finished, and never bypass the
 ruleset.** There is no human review gate here: green means merge, not green means fix it.
 
-**Add a package only when it is worth it.** The PR that adds one answers ADR 0001, D7's
+**Add a package only when it is worth it.** The PR that adds one answers ADR 0009, D1's
 six questions in a `## Dependency: <name>` section per package; a version bump needs none.
 
 ## Code style

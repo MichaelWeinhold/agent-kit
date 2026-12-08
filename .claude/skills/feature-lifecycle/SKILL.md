@@ -19,7 +19,7 @@ then, never report it as finished or hand it over.
 
 **Claim the number before grooming it**, with the session name `ListAgents` prints:
 `uv run python scripts/next_issue.py --claim <n> --by <name>`. Exit 1 names the holder:
-stop and tell the operator. → ADR 0001, D5.
+stop and tell the operator. → ADR 0007, D2.
 
 Cut no branch before the issue exists and reads correctly.
 
@@ -57,7 +57,7 @@ cannot move work already made there.
 `git diff <refA>..<refB>`, `git ls-tree <ref>` — never `cat`, `grep -r` or a bare
 `git log`, which answer for whatever branch a peer has just checked out. Re-read a
 live-state read — `git status`, `git branch --show-current`, `git worktree list`,
-`ListAgents` — where it is used, never carried across a turn. → ADR 0001, D5.
+`ListAgents` — where it is used, never carried across a turn. → ADR 0007, D3.
 
 ## 3. All the checks pass locally, with no errors
 
@@ -122,7 +122,7 @@ git restore --staged .
 ```
 
 Then tell the peer — in Claude Code, `SendMessage`. **Never `git reset --hard`, check out
-the peer's branch, or force-push anything but your own branch.** → ADR 0001, D5.
+the peer's branch, or force-push anything but your own branch.** → ADR 0007, D4.
 
 ## 5. A PR is open
 
@@ -149,7 +149,7 @@ gh pr view <n> --json closingIssuesReferences
 follow-up does. Write `answers issue 77`, never `Closes #77`.
 
 `pr-closes.yml` asserts both on every PR, and the ruleset requires its
-`closing-references` check; still read the references back. → ADR 0001, D3.
+`closing-references` check; still read the references back. → ADR 0001, D5.
 
 ## 6. The pipeline has finished and is green
 
@@ -199,7 +199,7 @@ commit.
 Only now is the change done, and only now is it reported as finished.
 
 **Once the merge is reported, ask the operator for `/clear` before starting another
-issue.** → ADR 0001, D9.
+issue.** → ADR 0011, D3.
 
 ## A research issue is different
 
@@ -231,7 +231,7 @@ close, and a missing or stray ☂️.
 
 The parentless issues on **stdout** are information and do not fail the run. **Answer a
 finding with `gh issue edit`, not a commit.** It needs the network and a token, so it is
-not one of the local checks. → ADR 0001, D4; `.claude/rules/pipeline.md`, *One file,
+not one of the local checks. → ADR 0005, D3; `.claude/rules/pipeline.md`, *One file,
 two entry points*.
 
 Attaching the first child puts ☂️ on the research issue's title, and it never comes off
