@@ -9,7 +9,10 @@ from pathlib import Path
 
 import pytest
 
-GUARD = Path(__file__).resolve().parents[1] / ".claude" / "hooks" / "git_commit_guard.py"
+ROOT = Path(__file__).resolve().parents[1]
+GUARD = ROOT / ".claude" / "hooks" / "git_commit_guard.py"
+SETTINGS = ROOT / ".claude" / "settings.json"
+SHELL = "/bin/sh"
 
 WELL_FORMED = 'git commit -m "Chore(#45): enforce the git rules with settings and hooks"'
 
@@ -348,3 +351,48 @@ def test_malformed_input_passes(feature_branch: Path) -> None:
         check=False,
     )
     assert result.returncode == 0
+
+
+def hook_commands() -> list[str]:
+    settings: object = json.loads(SETTINGS.read_text())
+    assert isinstance(settings, dict)
+    hooks = settings["hooks"]
+    assert isinstance(hooks, dict)
+    entries = hooks["PreToolUse"]
+    assert isinstance(entries, list)
+    commands: list[str] = []
+    for entry in entries:
+        assert isinstance(entry, dict)
+        if entry.get("matcher") != "Bash":
+            continue
+        inner = entry["hooks"]
+        assert isinstance(inner, list)
+        for hook in inner:
+            assert isinstance(hook, dict)
+            command = hook["command"]
+            assert isinstance(command, str)
+            if "git_commit_guard.py" in command:
+                commands.append(command)
+    return commands
+
+
+def test_the_settings_run_the_guard_on_bash() -> None:
+    assert len(hook_commands()) == 1
+
+
+def test_the_command_in_the_settings_refuses_a_malformed_commit(feature_branch: Path) -> None:
+    payload = {
+        "tool_name": "Bash",
+        "cwd": str(feature_branch),
+        "tool_input": {"command": 'git commit -m "Feat: no issue number"'},
+    }
+    result = subprocess.run(
+        [SHELL, "-c", hook_commands()[0]],
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        check=False,
+        env={**os.environ, "CLAUDE_PROJECT_DIR": str(ROOT)},
+    )
+    assert result.returncode == 2, result.stderr
+    assert "prefix is malformed" in result.stderr

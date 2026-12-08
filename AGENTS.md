@@ -48,7 +48,8 @@ The numbers are stable: cite them, and keep them consecutive when one is added.
    details.** This repository is public; a shared file is written for any repository.
 2. **Write every script in Python 3.12's standard library, with no runtime package.** A
    repository that takes the kit needs only `uv` and Python to run it.
-3. **Shell out only to `git` and `gh`**, each named once in a module constant.
+3. **Shell out only to `git`, `gh` and `uv`**, each named once in a module constant.
+   → ADR 0012.
 4. **Keep a script's exit codes to `0` clean, `1` problems found, `2` could not run**,
    and print problems to stderr.
 
@@ -86,6 +87,10 @@ These are mechanisms, and hold whether or not a procedure is read:
 - `.claude/hooks/git_commit_guard.py` refuses a commit on `main`, a branch named none of
   `feat/`, `fix/` and `chore/`, or a branch this session did not switch to; a message
   with a body; a malformed prefix; and any AI author, co-author or session trailer.
+- `.claude/hooks/edit_guard.py` refuses an edit in a checkout of this repository on a
+  branch the commit guard would refuse a commit on.
+- `.claude/hooks/pre_push_checks.py` refuses a `git push` until
+  `scripts/run_checks.py` passes, which runs the block under *Tooling*.
 
 **Work every issue in its own `git worktree`**, never in the shared checkout, which stays
 on `main`. → ADR 0001, D10.
