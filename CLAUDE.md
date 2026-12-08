@@ -14,6 +14,7 @@ What `AGENTS.md` names as file paths, this client loads for you:
 | `.claude/rules/*.md` | when a file matching the rule's `paths:` is read |
 | `.claude/settings.json` | at startup |
 | `.claude/hooks/git_commit_guard.py` | before every `Bash` call |
+| `.claude/hooks/edit_guard.py` | before every `Edit`, `Write` and `NotebookEdit` call |
 
 **Never write a rule that only works when this client loads it** — another agent
 opens those files itself.
