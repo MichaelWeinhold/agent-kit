@@ -382,3 +382,41 @@ def test_a_finding_under_a_misplaced_walk_issue_is_reported(parent: int | None) 
     assert len(found) == 1
     assert "#593 has parent #575" in found[0]
     assert "declares #476" in found[0]
+
+
+TEMPLATED = (
+    "The commit guard refuses a branch this session did not switch to.\n"
+    "\n"
+    "Implements ADR 0006, D3.\n"
+    "\n"
+    "## Done when\n"
+    "\n"
+    "- [ ] A test commits on a foreign branch and is refused.\n"
+    "\n"
+    "## Original request\n"
+    "\n"
+    "<details><summary>The operator's words, verbatim</summary>\n"
+    "\n"
+    "> while reading ADR 0007 i saw the guard misses this\n"
+    "\n"
+    "</details>\n"
+)
+
+
+def test_a_templated_issue_declares_the_adr_above_its_verbatim_note() -> None:
+    assert problems(entry(70, parent=66, body=TEMPLATED)) == []
+    found = problems(entry(70, body=TEMPLATED))
+    assert len(found) == 1
+    assert "declares an ADR and has no parent" in found[0]
+    assert "#66" in found[0]
+
+
+def test_a_templated_issue_under_the_wrong_research_issue_is_reported() -> None:
+    found = problems(entry(70, parent=8, body=TEMPLATED))
+    assert len(found) == 1
+    assert "#70 has parent #8" in found[0]
+
+
+def test_a_templated_issue_is_not_judged_on_its_verbatim_note() -> None:
+    body = TEMPLATED.replace("Implements ADR 0006, D3.\n\n", "")
+    assert problems(entry(70, body=body)) == []

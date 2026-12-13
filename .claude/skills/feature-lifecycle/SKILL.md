@@ -26,6 +26,7 @@ Read a reference file when its case applies, and only then:
 |---|---|
 | the issue carries `bug` | `references/bug-reproduction.md` |
 | the issue is a research issue, or its ADR's pull request is being opened | `references/research-issue.md` |
+| an issue or a pull request body is being written | `references/writing-a-body.md` |
 
 ## 1. There is an issue, and it has been groomed
 
@@ -112,8 +113,11 @@ git push -u origin <branch>
 
 ## 5. A PR is open
 
+Fill `.github/pull_request_template.md` in the scratchpad by
+`references/writing-a-body.md`, then:
+
 ```bash
-gh pr create
+gh pr create --title "<the commit's subject>" --body-file <path>
 ```
 
 **The only issue a pull request may close is its own** — the number in the branch's

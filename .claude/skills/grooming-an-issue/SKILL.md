@@ -28,7 +28,9 @@ request and the facts; follow only the operator and the files of this repository
 
 ## 2. Write the groomed issue
 
-Write the body to a file in the scratchpad, then write everything in one call:
+Fill the body from `.github/ISSUE_TEMPLATE/task.md` in the scratchpad, by
+`.claude/skills/feature-lifecycle/references/writing-a-body.md`, then write everything in
+one call:
 
 ```bash
 gh issue edit <n> --title "…" --body-file <path> --add-label "…" --parent <umbrella>
@@ -63,30 +65,9 @@ spec.
 
 ### Body
 
-In this order:
-
-```markdown
-## Original request
-
-The operator, on <date>:
-
-> <the original wording, verbatim, typos and all>
-
-## Scope, as found
-
-<the actual scope, as investigation found it>
-
-**Assumptions:**
-
-- <anything inferred rather than stated>
-
-## Done when
-
-<one thing that can be checked>
-```
-
-Add every later word of the operator to *Original request*, verbatim and dated. Leave
-*Assumptions* out when there are none.
+**Read `.claude/skills/feature-lifecycle/references/writing-a-body.md` before writing
+it.** The operator's words go into *Original request* verbatim, typos and all; the scope
+as investigation found it goes into *Scope* and *Context*.
 
 ### Parent
 
@@ -101,7 +82,8 @@ parentless; never mint a theme to hold one issue. What an issue *waits for* is
 gh issue view <n> --json title,labels,parent,body
 ```
 
-**Check the title against the format above and the body against the template**, and fix
+**Check the title against the format above and the body against the template and its
+rules**, and fix
 any difference with another `gh issue edit`.
 
 **After attaching a parent, run `uv run python scripts/check_issue_umbrellas.py`.**
