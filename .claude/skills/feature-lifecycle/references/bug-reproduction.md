@@ -18,8 +18,8 @@ reproduces nothing. Commit the test and the fix together, in **one** commit.
 `No reproduction: <why>`, naming which case; the `bug-test` check fails the PR without a
 change under `tests/` or that line:
 
-- The subject is a document, a comment or a message; such an issue carries
-  `documentation`, not `bug`.
+- The subject is a document, a comment or a message; such an issue is titled `docs:`
+  and carries `documentation`, not `bug`.
 - Reproducing it would need production data, a paid provider or a real account, which
   `AGENTS.md` forbids.
 - It happens only on a real GitHub repository. First look for the part testable here,
