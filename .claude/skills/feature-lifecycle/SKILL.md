@@ -26,8 +26,6 @@ Read a reference file when its case applies, and only then:
 |---|---|
 | the issue carries `bug` | `references/bug-reproduction.md` |
 | the issue is a research issue, or its ADR's pull request is being opened | `references/research-issue.md` |
-| an issue or a pull request body is being written | `references/writing-a-body.md` |
-
 ## 1. There is an issue, and it has been groomed
 
 - An issue number was handed over → groom it with the `grooming-an-issue` skill, report
@@ -113,12 +111,20 @@ git push -u origin <branch>
 
 ## 5. A PR is open
 
-Fill `.github/pull_request_template.md` in the scratchpad by
-`references/writing-a-body.md`, then:
+**Fill `.github/pull_request_template.md`; never write a body from scratch.** Copy it to
+the scratchpad, fill the copy by `grooming-an-issue`'s rules for a body and these, then
+pass it:
 
 ```bash
-gh pr create --title "<the commit's subject>" --body-file <path>
+cp .github/pull_request_template.md <scratchpad>/pr-<n>.md
+gh pr create --title "<the commit's subject>" --body-file <scratchpad>/pr-<n>.md
 ```
+
+- **Link the issue; never restate it.** The summary carries only the why the diff needs.
+- *Verified* names the command run and its result, never "tests pass" alone.
+- *Review focus* says where a second look pays off and what feedback is wanted.
+- Add a section only where a gate asks for one: `## Dependency: <name>`, or a
+  `No reproduction: <why>` line.
 
 **The only issue a pull request may close is its own** — the number in the branch's
 commit prefix. Write `Part of #<n>` when the merge advances an issue without finishing
