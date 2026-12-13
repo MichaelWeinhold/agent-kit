@@ -97,7 +97,7 @@ def test_an_unrenamed_worktree_branch_is_refused(tmp_path: Path) -> None:
     assert "git branch -m <type>/<shortname>" in result.stderr
 
 
-@pytest.mark.parametrize("branch", ["feat/x", "fix/x", "chore/x"])
+@pytest.mark.parametrize("branch", ["feat/x", "fix/x", "chore/x", "docs/x", "ci/x"])
 def test_an_edit_on_a_feature_branch_passes(tmp_path: Path, branch: str) -> None:
     checkout = repository(tmp_path / "checkout", branch)
     assert guard(payload(checkout / "AGENTS.md", checkout)).returncode == 0

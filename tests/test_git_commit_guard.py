@@ -9,12 +9,14 @@ from pathlib import Path
 
 import pytest
 
+from check_pr_closes import TYPES
+
 ROOT = Path(__file__).resolve().parents[1]
 GUARD = ROOT / ".claude" / "hooks" / "git_commit_guard.py"
 SETTINGS = ROOT / ".claude" / "settings.json"
 SHELL = "/bin/sh"
 
-WELL_FORMED = 'git commit -m "Chore(#45): enforce the git rules with settings and hooks"'
+WELL_FORMED = 'git commit -m "chore(#45): enforce the git rules with settings and hooks"'
 
 
 SESSION = "11111111-2222-3333-4444-555555555555"
@@ -98,23 +100,33 @@ def test_a_well_formed_commit_passes(feature_branch: Path) -> None:
     "message",
     [
         "tidy up trailing whitespace",
-        "Chore(#45): a chore",
-        "Feat(#1): a feature",
-        "Fix(#123): a fix",
+        "chore(#45): a chore",
+        "feat(#1): a feature",
+        "fix(#123): a fix",
+        "docs(#7): a correction to the readme",
+        "refactor(#9)!: a breaking change",
     ],
 )
 def test_accepted_messages(feature_branch: Path, message: str) -> None:
     assert guard(f'git commit -m "{message}"', feature_branch).returncode == 0
 
 
+@pytest.mark.parametrize("kind", TYPES)
+def test_every_type_the_pull_request_check_reads_is_accepted(tmp_path: Path, kind: str) -> None:
+    branch = repository(tmp_path, f"{kind}/a-change")
+    assert guard(f'git commit -m "{kind}(#45): a change"', branch).returncode == 0
+
+
 @pytest.mark.parametrize(
     "message",
     [
-        "feat(#45): a lowercase prefix",
-        "Feat: no issue number",
-        "Feat(45): no hash",
-        "Chore(#45):no space",
-        "Refactor(#45): not one of the three",
+        "Feat(#45): an uppercase type",
+        "feat: no issue number",
+        "feat(45): no hash",
+        "chore(#45):no space",
+        "research(#45): a title type, not a commit type",
+        "feat!(#45): the mark before the scope",
+        "feat(#45) : a space before the colon",
     ],
 )
 def test_a_malformed_prefix_is_blocked(feature_branch: Path, message: str) -> None:
@@ -127,12 +139,12 @@ def test_a_malformed_prefix_is_blocked(feature_branch: Path, message: str) -> No
     ("command", "complaint"),
     [
         pytest.param(
-            "git commit -m 'Chore(#45): a chore\n\nand a body'",
+            "git commit -m 'chore(#45): a chore\n\nand a body'",
             "more than one line",
             id="a multi-line message",
         ),
         pytest.param(
-            'git commit -m "Chore(#45): a chore" -m "and a body"',
+            'git commit -m "chore(#45): a chore" -m "and a body"',
             "several -m arguments",
             id="a second message argument",
         ),
@@ -156,7 +168,7 @@ def test_a_message_with_a_body_is_blocked(
     ],
 )
 def test_an_attribution_trailer_is_blocked(feature_branch: Path, trailer: str) -> None:
-    result = guard(f"git commit -m 'Chore(#45): a chore — {trailer}'", feature_branch)
+    result = guard(f"git commit -m 'chore(#45): a chore — {trailer}'", feature_branch)
     assert result.returncode == 2
     assert "author or co-author" in result.stderr
 
@@ -173,14 +185,23 @@ def test_the_branch_check_survives_a_compound_command(tmp_path: Path) -> None:
     assert result.returncode == 2
 
 
-@pytest.mark.parametrize("branch", ["feat/nav-drawer", "fix/poll-error-173", "chore/branch-guard"])
+@pytest.mark.parametrize(
+    "branch",
+    ["feat/nav-drawer", "fix/poll-error-173", "chore/branch-guard", "docs/adr-template"],
+)
 def test_a_conforming_branch_passes(tmp_path: Path, branch: str) -> None:
     assert guard(WELL_FORMED, repository(tmp_path, branch)).returncode == 0
 
 
 @pytest.mark.parametrize(
     "branch",
-    ["worktree-chore+branch-guard", "experiment", "feature/nav-drawer", "chore/a/b"],
+    [
+        "worktree-chore+branch-guard",
+        "experiment",
+        "feature/nav-drawer",
+        "chore/a/b",
+        "research/a-question",
+    ],
 )
 def test_an_unconventional_branch_is_blocked(tmp_path: Path, branch: str) -> None:
     result = guard(WELL_FORMED, repository(tmp_path, branch))
@@ -203,13 +224,13 @@ def test_an_unconventional_branch_outranks_the_record(tmp_path: Path, committed:
 
 
 def test_a_combined_short_flag_is_read(feature_branch: Path) -> None:
-    result = guard("git commit -am 'Feat: no issue number'", feature_branch)
+    result = guard("git commit -am 'feat: no issue number'", feature_branch)
     assert result.returncode == 2
 
 
 def test_a_global_option_before_the_subcommand_is_skipped(feature_branch: Path) -> None:
     result = guard(
-        f"git -c core.hooksPath=/dev/null -C {feature_branch} commit -m 'Feat: bad'",
+        f"git -c core.hooksPath=/dev/null -C {feature_branch} commit -m 'feat: bad'",
         feature_branch,
     )
     assert result.returncode == 2
@@ -384,7 +405,7 @@ def test_the_command_in_the_settings_refuses_a_malformed_commit(feature_branch: 
     payload = {
         "tool_name": "Bash",
         "cwd": str(feature_branch),
-        "tool_input": {"command": 'git commit -m "Feat: no issue number"'},
+        "tool_input": {"command": 'git commit -m "feat: no issue number"'},
     }
     result = subprocess.run(
         [SHELL, "-c", hook_commands()[0]],

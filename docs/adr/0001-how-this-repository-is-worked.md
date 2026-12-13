@@ -1,7 +1,7 @@
 # 1. How this repository is worked
 
 - **Status:** Proposed
-- **Date:** 2026-12-08
+- **Date:** 2026-12-13
 
 In the context of a workflow kit whose code agents write and one person steers, facing
 agents that rebuild a procedure from memory and repositories that inherit every rule, we
@@ -37,8 +37,9 @@ wraps at 90 characters, so a line ceiling measures content rather than line leng
 ### D2 — Every change goes issue → branch → PR → green → squash merge
 
 Each change has its own issue, groomed before a branch is cut: the original request
-verbatim, the scope as found, and a *Done when* that can be checked. Branches are `feat/`,
-`fix/` or `chore/`. A commit is one line, `Feat(#n): …`, authored by the human alone.
+verbatim, the scope as found, and a *Done when* that can be checked. An issue title, a
+branch and a commit take a Conventional Commits type: `feat: …`, `feat/…`, and a commit of
+one line, `feat(#n): …`, with the issue number as the scope, authored by the human alone.
 `.claude/hooks/git_commit_guard.py` holds this whether or not it was read.
 
 A `bug` fix starts with a test that fails for the bug's reason, committed with the fix.

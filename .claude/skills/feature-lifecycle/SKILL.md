@@ -34,7 +34,7 @@ Read a reference file when its case applies, and only then:
 - A description was handed over → open the issue first with `gh issue create`, in the
   shape `grooming-an-issue` gives, with the description verbatim as the original
   request; report it back, then follow it. A description of something behaving wrongly
-  opens as `gh issue create --label bug`, titled `Fix:`, because step 3 reads that label.
+  opens as `gh issue create --label bug`, titled `fix:`, because step 3 reads that label.
 
 **Claim the number before grooming it**, with the session name `ListAgents` prints:
 `uv run python scripts/next_issue.py --claim <n> --by <name>`. Exit 1 names the holder:
@@ -63,8 +63,9 @@ git worktree add .claude/worktrees/<shortname> -b <type>/<shortname> origin/main
 cd .claude/worktrees/<shortname>
 ```
 
-`feat/<shortname>` for a capability, `fix/<shortname>` for a bug, `chore/<shortname>` for
-the rest. Run `uv sync` in the worktree before the checks.
+The branch's type is the issue title's type — `feat/<shortname>`, `fix/<shortname>`,
+`docs/<shortname>` and so on — and a `research` issue's is `docs/`. Run `uv sync` in the
+worktree before the checks.
 
 **Verify the branch before the first edit** with `git branch --show-current`. The commit
 guard refuses a wrong branch but cannot move work already made there.
@@ -92,9 +93,9 @@ check, never the hook.
 Commit as soon as a **meaningful partial implementation** stands — not once at the end.
 
 - **One line.** No description, no body, no second `-m`.
-- **Prefixed with the issue number**: `Feat(#<n>): …` for a capability, `Fix(#<n>): …`
-  for a bug, `Chore(#<n>): …` for the rest. Example:
-  `Fix(#12): refuse a commit on a branch this session did not switch to`.
+- **Conventional Commits, with the issue number as the scope**: `<type>(#<n>): …`, the
+  branch's type, lowercase, and `!` before the colon on a breaking change. Example:
+  `fix(#12): refuse a commit on a branch this session did not switch to`.
 - Only an incidental one-off — a typo, a formatting fix — may be a plain one-liner with
   no prefix.
 - **The author is the human.** No `Co-Authored-By: Claude`, no "generated with" footer, no

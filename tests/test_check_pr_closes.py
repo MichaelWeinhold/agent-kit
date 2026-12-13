@@ -114,9 +114,27 @@ def test_an_unprefixed_commit_beside_a_prefixed_one_is_ignored(tmp_path: Path) -
     assert run(root, 302, payload(302, [223], headlines)) == 0
 
 
-def test_a_malformed_prefix_claims_nothing(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "headline",
+    [
+        "chore(#223): refuse a stray branch",
+        "docs(#223): correct the readme",
+        "feat(#223)!: a breaking change",
+        "Chore(#223): a type in another case",
+    ],
+)
+def test_a_conventional_commit_claims_its_issue(tmp_path: Path, headline: str) -> None:
     root = adr_tree(tmp_path)
-    body = payload(303, [223], ["Chore: refuse a stray branch"])
+    assert run(root, 236, payload(236, [223], [headline])) == 0
+
+
+@pytest.mark.parametrize(
+    "headline",
+    ["Chore: refuse a stray branch", "research(#223): not a commit type"],
+)
+def test_a_malformed_prefix_claims_nothing(tmp_path: Path, headline: str) -> None:
+    root = adr_tree(tmp_path)
+    body = payload(303, [223], [headline])
     assert run(root, 303, body) == 1
     assert "no commit carries one" in problems(pull_request_from(body), frozenset())[0]
 
