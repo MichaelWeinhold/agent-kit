@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from git_commit_guard import CONFORMING, PROTECTED, git_output
+from git_commit_guard import CONFORMING, PROTECTED, RENAME, git_output
 
 TOOLS = frozenset({"Edit", "Write", "NotebookEdit"})
 PATH_KEYS = ("file_path", "notebook_path")
@@ -50,8 +50,7 @@ def problem(target: Path, cwd: str) -> str | None:
     if CONFORMING.fullmatch(branch) is None:
         return (
             f"Refusing to edit {target}: {branch} is not a feature branch. Rename it with "
-            "git branch -m <type>/<shortname> — feat/ for a capability, fix/ for a bug, "
-            "chore/ for the rest — before the first edit."
+            f"{RENAME} — before the first edit."
         )
     return None
 
