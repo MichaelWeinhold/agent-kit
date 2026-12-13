@@ -44,11 +44,11 @@ the kit relies on. The outcome says what is true once it is done:
 
 | Type | When | Label |
 |---|---|---|
-| `feat` | a new capability of the kit | `feature` |
+| `feat` | a new capability of the kit: a script, a hook, a skill, a check | `feature` |
 | `fix` | code behaving wrongly | `bug` |
 | `docs` | prose only: a document, a comment, a message | `documentation` |
 | `research` | a question that ends in an ADR | `research` |
-| `build`, `ci`, `perf`, `refactor`, `revert`, `style`, `test`, `chore` | as the spec's types: the build or packages, the pipeline, speed, structure with no change in behaviour, undoing a commit, formatting, tests alone, the rest | `chore` |
+| `build`, `ci`, `perf`, `refactor`, `revert`, `style`, `test`, `chore` | as the spec's types: `pyproject.toml`, the lockfile or a package, the pipeline, speed, structure with no change in behaviour, undoing a commit, formatting, tests alone, the rest | `chore` |
 
 Add `workflow`, `consumer` or another existing label when it fits (`gh label list`).
 Create a new label only when nothing fits.
