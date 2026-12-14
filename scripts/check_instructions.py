@@ -6,6 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from kit_settings import PROJECT, TABLE, Settings, SettingsError, settings
+
 LIMIT = 200
 COMBINED_LIMIT = 270
 LOCAL = "CLAUDE.md"
@@ -49,6 +51,9 @@ NEXT_HEADING = re.compile(r"^##\s+", re.MULTILINE)
 NUMBERED = re.compile(r"^(\d+)\.\s", re.MULTILINE)
 TOOLING = re.compile(r"^##\s+Tooling\s*$.*?^```bash\n(.*?)^```", re.MULTILINE | re.DOTALL)
 CHECK_JOB = re.compile(r"^  check:[ \t]*$\n(.*?)(?=^  \S|\Z)", re.MULTILINE | re.DOTALL)
+JOBS = re.compile(r"^jobs:[ \t]*$\n(.*?)(?=^\S|\Z)", re.MULTILINE | re.DOTALL)
+JOB = re.compile(r"^  ([A-Za-z0-9_-]+):[ \t]*$", re.MULTILINE)
+CHECKS_PREFIX = "checks / "
 RUN_STEP = re.compile(r"^\s+run:[ \t]*(\S.*?)\s*$", re.MULTILINE)
 OPEN_BOX = re.compile(r"^\s*- \[ \]", re.MULTILINE)
 
@@ -325,6 +330,18 @@ def width_problems(root: Path) -> list[str]:
     return found
 
 
+def kit_settings(root: Path) -> Settings:
+    try:
+        return settings(root)
+    except SettingsError:
+        return Settings()
+
+
+def history(root: Path) -> str:
+    directory = kit_settings(root).history
+    return "the subsystem's history file" if directory is None else f"its file in {directory}"
+
+
 def manual_steps_problems(root: Path) -> list[str]:
     found: list[str] = []
     index = root / MANUAL_STEPS
@@ -336,7 +353,7 @@ def manual_steps_problems(root: Path) -> list[str]:
         )
     found += [
         f"{path.relative_to(root).as_posix()} is {count} lines and the ceiling is "
-        f"{MANUAL_STEPS_FILE_CEILING}. Move the record into the subsystem's history file, "
+        f"{MANUAL_STEPS_FILE_CEILING}. Move the record into {history(root)}, "
         "rationale for a tracked file into a README.md beside it, "
         "or a second subsystem into a file of its own. → ADR 0010, D3."
         for path in manual_steps_files(root)
@@ -453,6 +470,28 @@ def parity_problems(root: Path) -> list[str]:
     return []
 
 
+def workflow_jobs(text: str) -> set[str]:
+    block = JOBS.search(text)
+    return set() if block is None else set(JOB.findall(block.group(1)))
+
+
+def required_check_problems(root: Path) -> list[str]:
+    try:
+        required = settings(root).required_checks
+    except SettingsError as error:
+        return [f"{error}. → ADR 0002, D1."]
+    path = root / WORKFLOW
+    if not path.is_file():
+        return []
+    jobs = workflow_jobs(path.read_text(encoding="utf-8"))
+    return [
+        f"{TABLE} required-checks in {PROJECT} names {name!r}, and {WORKFLOW} has no job "
+        f"{job!r}, so the ruleset would wait for a check that never reports."
+        for name in required
+        if name.startswith(CHECKS_PREFIX) and (job := name.removeprefix(CHECKS_PREFIX)) not in jobs
+    ]
+
+
 def gate_problems(root: Path) -> list[str]:
     path = root / GATE
     if not path.is_file():
@@ -525,6 +564,7 @@ def problems(root: Path) -> list[str]:
         + numbering_problems(root)
         + settings_problems(root)
         + parity_problems(root)
+        + required_check_problems(root)
         + gate_problems(root)
         + glob_problems(root)
         + skill_problems(root)

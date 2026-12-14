@@ -47,7 +47,7 @@ the same callers, pinned to the kit's commit. → ADR 0013, D1.
 | Reusable | Its caller's trigger | What it does |
 |---|---|---|
 | `pr-closes.yml` | PR into `main`, including on `edited` | One gate on the PR's closing references. |
-| `pr-dependencies.yml` | PR into `main`, including on `edited` | One gate: each package new in `pyproject.toml` has its `## Dependency:` section in the PR body. → ADR 0009, D1. |
+| `pr-dependencies.yml` | PR into `main`, including on `edited` | One gate: each package new in a manifest `manifests` in `[tool.agent-kit]` names has its `## Dependency:` section in the PR body. → ADR 0009, D1. |
 | `pr-bug-test.yml` | PR into `main`, including on `edited` | One gate: a PR closing a `bug` issue changes a file under `tests/`, or its body has a line `No reproduction: <why>`. |
 | `close-finished-parent.yml` | an issue closed | Closes its parent, and that parent's, once every sub-issue is closed. |
 

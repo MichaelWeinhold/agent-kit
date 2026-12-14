@@ -11,11 +11,19 @@ from pathlib import Path
 from typing import Final
 
 from check_issue_umbrellas import AuditError, mapping, text, whole
+from kit_settings import CARGO, NPM, PYTHON, SettingsError, settings
 
 GH: Final = "gh"
 GIT: Final = "git"
 FIELDS: Final = "number,body,baseRefOid,headRefOid"
-MANIFEST: Final = "pyproject.toml"
+NPM_TABLES: Final = (
+    "dependencies",
+    "devDependencies",
+    "optionalDependencies",
+    "peerDependencies",
+)
+LOCAL_SPECIFIERS: Final = ("file:", "link:", "workspace:")
+CARGO_TABLES: Final = ("dependencies", "dev-dependencies", "build-dependencies")
 NAME: Final = re.compile(r"^\s*([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)")
 HEADING: Final = re.compile(r"^##(?!#)\s*(.*?)\s*$")
 SECTION: Final = re.compile(r"^Dependency:\s*`?([^`\s]+)`?$")
@@ -57,11 +65,15 @@ def requirement_names(entries: object, where: str) -> set[str]:
     return found
 
 
-def packages(manifest: str, where: str) -> frozenset[str]:
+def parsed_toml(manifest: str, where: str) -> dict[str, object]:
     try:
-        parsed = mapping(tomllib.loads(manifest), where)
+        return mapping(tomllib.loads(manifest), where)
     except tomllib.TOMLDecodeError as error:
         raise AuditError(f"{where} is not TOML: {error}") from error
+
+
+def python_packages(manifest: str, where: str) -> frozenset[str]:
+    parsed = parsed_toml(manifest, where)
     project = mapping(parsed.get("project", {}), f"{where} [project]")
     found = requirement_names(project.get("dependencies", []), f"{where} project.dependencies")
     extras = mapping(project.get("optional-dependencies", {}), f"{where} optional-dependencies")
@@ -70,6 +82,65 @@ def packages(manifest: str, where: str) -> frozenset[str]:
     groups = mapping(parsed.get("dependency-groups", {}), f"{where} [dependency-groups]")
     for group, entries in groups.items():
         found |= requirement_names(entries, f"{where} dependency-groups.{group}")
+    return frozenset(found)
+
+
+def npm_packages(manifest: str, where: str) -> frozenset[str]:
+    try:
+        parsed = mapping(json.loads(manifest), where)
+    except json.JSONDecodeError as error:
+        raise AuditError(f"{where} is not JSON: {error}") from error
+    found: set[str] = set()
+    for table in NPM_TABLES:
+        for key, value in mapping(parsed.get(table, {}), f"{where} {table}").items():
+            if text(value, f"{where} {table}.{key}").startswith(LOCAL_SPECIFIERS):
+                continue
+            found.add(normalised(key))
+    return frozenset(found)
+
+
+def crate_names(table: object, where: str) -> set[str]:
+    found: set[str] = set()
+    for key, value in mapping(table, where).items():
+        if isinstance(value, dict):
+            if "path" in value:
+                continue
+            renamed = value.get("package", key)
+            found.add(normalised(text(renamed, f"{where}.{key}.package")))
+        else:
+            found.add(normalised(key))
+    return found
+
+
+def dependency_tables(owner: dict[str, object], where: str) -> set[str]:
+    found: set[str] = set()
+    for table in CARGO_TABLES:
+        found |= crate_names(owner.get(table, {}), f"{where} [{table}]")
+    return found
+
+
+def cargo_packages(manifest: str, where: str) -> frozenset[str]:
+    parsed = parsed_toml(manifest, where)
+    found = dependency_tables(parsed, where)
+    workspace = mapping(parsed.get("workspace", {}), f"{where} [workspace]")
+    found |= crate_names(workspace.get("dependencies", {}), f"{where} [workspace.dependencies]")
+    targets = mapping(parsed.get("target", {}), f"{where} [target]")
+    for target, owner in targets.items():
+        found |= dependency_tables(mapping(owner, f"{where} [target.{target}]"), where)
+    return frozenset(found)
+
+
+READERS: Final[dict[str, Callable[[str, str], frozenset[str]]]] = {
+    PYTHON: python_packages,
+    NPM: npm_packages,
+    CARGO: cargo_packages,
+}
+
+
+def packages(manifests: dict[str, str], revision: str) -> frozenset[str]:
+    found: set[str] = set()
+    for path, manifest in manifests.items():
+        found |= READERS[Path(path).name](manifest, f"{revision[:12]}:{path}")
     return frozenset(found)
 
 
@@ -100,15 +171,16 @@ def template(name: str) -> str:
     return "\n".join(f"    {line}" for line in lines)
 
 
-def problems(added: frozenset[str], body: str) -> list[str]:
+def problems(added: frozenset[str], body: str, manifests: tuple[str, ...] = (PYTHON,)) -> list[str]:
     answered = sections(body)
     found: list[str] = []
     for name in sorted(added):
         answers = answered.get(name)
         if answers is None:
             found.append(
-                f"{name} is new in {MANIFEST} and the PR body has no '## Dependency: {name}' "
-                "section. ADR 0009, D1: a package is added only when it is worth it, and the "
+                f"{name} is new in a {' or '.join(manifests)} and the PR body has no "
+                f"'## Dependency: {name}' section. ADR 0009, D1: a package is added only when "
+                "it is worth it, and the "
                 f"pull request says why, answering each question:\n{template(name)}"
             )
             continue
@@ -137,7 +209,7 @@ def pull_request_from(payload: object) -> PullRequest:
 
 
 Reading = Callable[[Path, int], object]
-Showing = Callable[[Path, str], str]
+Showing = Callable[[Path, str, tuple[str, ...]], dict[str, str]]
 
 
 def from_gh(repo: Path, number: int) -> object:
@@ -157,32 +229,28 @@ def from_gh(repo: Path, number: int) -> object:
     return parsed
 
 
-def tracked(repo: Path, revision: str) -> bool:
+def git(repo: Path, arguments: list[str]) -> str:
     result = subprocess.run(
-        [GIT, "ls-tree", "--name-only", revision, "--", MANIFEST],
+        [GIT, *arguments],
         cwd=repo,
         capture_output=True,
         text=True,
         check=False,
     )
     if result.returncode != 0:
-        raise AuditError(result.stderr.strip() or f"{GIT} ls-tree exited {result.returncode}")
-    return bool(result.stdout.strip())
-
-
-def from_git(repo: Path, revision: str) -> str:
-    if not tracked(repo, revision):
-        return ""
-    result = subprocess.run(
-        [GIT, "show", f"{revision}:{MANIFEST}"],
-        cwd=repo,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if result.returncode != 0:
-        raise AuditError(result.stderr.strip() or f"{GIT} show exited {result.returncode}")
+        raise AuditError(
+            result.stderr.strip() or f"{GIT} {arguments[0]} exited {result.returncode}"
+        )
     return result.stdout
+
+
+def from_git(repo: Path, revision: str, names: tuple[str, ...]) -> dict[str, str]:
+    listing = git(repo, ["ls-tree", "-r", "--name-only", revision])
+    return {
+        path: git(repo, ["show", f"{revision}:{path}"])
+        for path in listing.splitlines()
+        if Path(path).name in names
+    }
 
 
 def main(argv: list[str], reading: Reading = from_gh, showing: Showing = from_git) -> int:
@@ -191,14 +259,15 @@ def main(argv: list[str], reading: Reading = from_gh, showing: Showing = from_gi
         return 2
     root = Path(argv[2]).resolve() if len(argv) > 2 else Path.cwd()
     try:
+        manifests = settings(root).manifests
         pull = pull_request_from(reading(root, int(argv[1])))
-        before = packages(showing(root, pull.base), f"{pull.base[:12]}:{MANIFEST}")
-        after = packages(showing(root, pull.head), f"{pull.head[:12]}:{MANIFEST}")
-    except AuditError as error:
+        before = packages(showing(root, pull.base, manifests), pull.base)
+        after = packages(showing(root, pull.head, manifests), pull.head)
+    except (AuditError, SettingsError) as error:
         print(error, file=sys.stderr)
         return 2
     added = after - before
-    found = problems(added, pull.body)
+    found = problems(added, pull.body, manifests)
     print(
         f"PR #{pull.number} adds {listed(added) or 'no package'} "
         f"and removes {listed(before - after) or 'none'}"

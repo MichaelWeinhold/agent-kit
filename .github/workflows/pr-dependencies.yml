@@ -8,7 +8,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      # The whole history, because the script reads pyproject.toml at the PR's base
+      # The whole history, because the script reads each manifest at the PR's base
       # and head commits, and the default shallow checkout holds only the merge.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
