@@ -2,6 +2,7 @@
 paths:
   - "AGENTS.md"
   - "CLAUDE.md"
+  - "docs/agent-kit/CLAUDE.md"
   - ".claude/rules/**"
   - ".claude/skills/**"
 ---

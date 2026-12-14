@@ -9,6 +9,7 @@ import pytest
 from check_instructions import (
     COMBINED_LIMIT,
     GATE_PERMISSIONS,
+    IMPORTS,
     LIMIT,
     MANUAL_STEPS,
     MANUAL_STEPS_DIR,
@@ -17,6 +18,7 @@ from check_instructions import (
     ON_DEMAND_LIMIT,
     PROSE_WIDTH,
     RULE_LIMIT,
+    SHIPPED_CLAUDE,
     SKILL_LIMIT,
     always_on_files,
     line_count,
@@ -93,8 +95,13 @@ def instruction_tree(
     sync: str = "uv sync",
 ) -> Path:
     (root / "AGENTS.md").write_text(
-        "# AGENTS.md\n\n"
-        + "\n".join(f"line {n}" for n in range(filler))
+        "# AGENTS.md\n\n" + "\n".join(f"line {n}" for n in range(filler)) + "\n",
+        encoding="utf-8",
+    )
+    (root / SHIPPED_CLAUDE).parent.mkdir(parents=True, exist_ok=True)
+    (root / SHIPPED_CLAUDE).write_text("# Claude Code\n", encoding="utf-8")
+    (root / "CLAUDE.md").write_text(
+        "\n".join(IMPORTS)
         + "\n\n## Architecture rules\n\n"
         + rules
         + "\n## Tooling\n\n```bash\n"
@@ -102,7 +109,6 @@ def instruction_tree(
         + "\n```\n",
         encoding="utf-8",
     )
-    (root / "CLAUDE.md").write_text("@AGENTS.md\n", encoding="utf-8")
     write_settings(root, SETTINGS)
     write_workflow(root, CHECKS)
     write_gate(root)
@@ -181,19 +187,37 @@ def test_frontmatter_without_paths_is_not_scoped(tmp_path: Path) -> None:
 
 def test_a_missing_architecture_section_fails(tmp_path: Path) -> None:
     root = instruction_tree(tmp_path)
-    (root / "AGENTS.md").write_text("# AGENTS.md\n\nnothing here\n", encoding="utf-8")
+    (root / "CLAUDE.md").write_text("\n".join(IMPORTS) + "\n\nnothing here\n", encoding="utf-8")
     assert "no '## Architecture rules' section" in problems(root)[0]
 
 
-def test_a_missing_agents_file_fails(tmp_path: Path) -> None:
-    assert "AGENTS.md is missing" in problems(tmp_path)
+def test_a_missing_claude_file_fails(tmp_path: Path) -> None:
+    assert "CLAUDE.md is missing" in problems(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "opening",
+    [
+        "@AGENTS.md\n",
+        f"@{SHIPPED_CLAUDE}\n@AGENTS.md\n",
+        f"# Local\n@AGENTS.md\n@{SHIPPED_CLAUDE}\n",
+    ],
+)
+def test_claude_md_without_both_imports_first_fails(tmp_path: Path, opening: str) -> None:
+    root = instruction_tree(tmp_path)
+    local = root / "CLAUDE.md"
+    rest = local.read_text(encoding="utf-8").split("\n", len(IMPORTS))[-1]
+    local.write_text(opening + rest, encoding="utf-8")
+    found = problems(root)
+    assert len(found) == 1
+    assert "must open with @AGENTS.md and @docs/agent-kit/CLAUDE.md" in found[0]
 
 
 def test_numbers_outside_the_section_are_ignored(tmp_path: Path) -> None:
     root = instruction_tree(tmp_path)
-    agents = root / "AGENTS.md"
-    agents.write_text(
-        agents.read_text(encoding="utf-8") + "\n## Later\n\n7. **Seven.**\n9. **Nine.**\n",
+    local = root / "CLAUDE.md"
+    local.write_text(
+        local.read_text(encoding="utf-8") + "\n## Later\n\n7. **Seven.**\n9. **Nine.**\n",
         encoding="utf-8",
     )
     assert problems(root) == []
@@ -428,8 +452,9 @@ def test_the_gauge_reports_every_always_on_file_and_the_combined_total(
     captured = capsys.readouterr()
     assert captured.out.splitlines() == [
         f"AGENTS.md 120/{LIMIT} (80 lines of headroom)",
+        f"{SHIPPED_CLAUDE} 1/{LIMIT} (199 lines of headroom)",
         f"CLAUDE.md 30/{LIMIT} (170 lines of headroom)",
-        f"always-on total 150/{COMBINED_LIMIT} ({COMBINED_LIMIT - 150} lines of headroom)",
+        f"always-on total 151/{COMBINED_LIMIT} ({COMBINED_LIMIT - 151} lines of headroom)",
         f".claude/skills/feature-lifecycle/SKILL.md 2/{SKILL_LIMIT} "
         f"({SKILL_LIMIT - 2} lines of headroom)",
         f"on-demand total 2/{ON_DEMAND_LIMIT} ({ON_DEMAND_LIMIT - 2} lines of headroom)",
@@ -449,7 +474,7 @@ def test_the_gauge_counts_an_unscoped_rule_into_the_total(
     assert main(["check_instructions.py", str(root)]) == 0
     reported = capsys.readouterr().out.splitlines()
     assert f".claude/rules/unscoped.md 40/{LIMIT} (160 lines of headroom)" in reported
-    assert f"always-on total 160/{COMBINED_LIMIT} (110 lines of headroom)" in reported
+    assert f"always-on total 161/{COMBINED_LIMIT} (109 lines of headroom)" in reported
 
 
 def test_a_file_with_no_headroom_reports_zero_rather_than_passing_silently(
@@ -486,21 +511,21 @@ def test_the_combined_ceiling_fails_while_every_file_is_under_the_per_file_limit
 ) -> None:
     root = instruction_tree(tmp_path)
     pad_to(root / "AGENTS.md", LIMIT - 10)
-    pad_to(root / "CLAUDE.md", COMBINED_LIMIT - (LIMIT - 10) + 1)
+    pad_to(root / "CLAUDE.md", COMBINED_LIMIT - (LIMIT - 10))
     assert line_count(root / "AGENTS.md") <= LIMIT
     assert line_count(root / "CLAUDE.md") <= LIMIT
     found = problems(root)
     assert len(found) == 1
     assert f"the always-on set is {COMBINED_LIMIT + 1} lines" in found[0]
     assert "splitting one file in two" in found[0]
-    assert "AGENTS.md, CLAUDE.md" in found[0]
+    assert f"AGENTS.md, {SHIPPED_CLAUDE}, CLAUDE.md" in found[0]
 
 
 def test_the_combined_total_exactly_at_the_ceiling_passes(tmp_path: Path) -> None:
     root = instruction_tree(tmp_path)
     pad_to(root / "AGENTS.md", LIMIT - 10)
-    pad_to(root / "CLAUDE.md", COMBINED_LIMIT - (LIMIT - 10))
-    assert sum(line_count(root / name) for name in ("AGENTS.md", "CLAUDE.md")) == COMBINED_LIMIT
+    pad_to(root / "CLAUDE.md", COMBINED_LIMIT - (LIMIT - 10) - 1)
+    assert sum(line_count(path) for path in always_on_files(root)) == COMBINED_LIMIT
     assert problems(root) == []
 
 
@@ -514,12 +539,12 @@ def test_a_split_file_still_trips_the_combined_ceiling(tmp_path: Path) -> None:
     assert "the always-on set is" in problems(root)[0]
 
 
-def test_a_missing_claude_md_is_a_failure_not_a_lower_total(tmp_path: Path) -> None:
+def test_a_missing_shipped_file_is_a_failure_not_a_lower_total(tmp_path: Path) -> None:
     root = instruction_tree(tmp_path)
-    (root / "CLAUDE.md").unlink()
+    (root / SHIPPED_CLAUDE).unlink()
     found = problems(root)
     assert len(found) == 1
-    assert "CLAUDE.md is missing" in found[0]
+    assert f"{SHIPPED_CLAUDE} is missing" in found[0]
     assert "combined ceiling is measured over" in found[0]
 
 
@@ -695,13 +720,13 @@ def test_a_skill_git_ignores_is_not_measured(tmp_path: Path) -> None:
 
 def test_a_prose_line_over_the_width_fails_and_names_its_line(tmp_path: Path) -> None:
     root = instruction_tree(tmp_path)
-    (root / "CLAUDE.md").write_text(
-        "@AGENTS.md\n\n" + "w" * PROSE_WIDTH + "\n" + "w" * (PROSE_WIDTH + 1) + "\n",
+    (root / SHIPPED_CLAUDE).write_text(
+        "# Claude Code\n\n" + "w" * PROSE_WIDTH + "\n" + "w" * (PROSE_WIDTH + 1) + "\n",
         encoding="utf-8",
     )
     found = problems(root)
     assert len(found) == 1
-    assert f"CLAUDE.md:4 is {PROSE_WIDTH + 1} characters" in found[0]
+    assert f"{SHIPPED_CLAUDE}:4 is {PROSE_WIDTH + 1} characters" in found[0]
 
 
 def test_a_wide_line_in_a_skill_or_rule_fails(tmp_path: Path) -> None:

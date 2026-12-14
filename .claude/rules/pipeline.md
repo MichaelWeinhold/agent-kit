@@ -5,7 +5,7 @@ paths:
 
 # The pipeline
 
-The `check` job in `checks.yml` runs exactly the `## Tooling` block of `AGENTS.md`, in
+The `check` job in `checks.yml` runs exactly the `## Tooling` block of `CLAUDE.md`, in
 that order, after its `uv sync --locked`. `scripts/check_instructions.py` compares the two
 lists for **equality**, so add a flag on both sides or neither. → ADR 0005, D1.
 
@@ -34,7 +34,7 @@ call rather than copy:
 | `pr.yml` | PR into `main` | The checks. This is the green light on a PR. |
 | `main.yml` | push to `main` | The checks. **Never publishes anything.** |
 
-**Adding a check means editing `checks.yml` and the `## Tooling` block in `AGENTS.md`, in
+**Adding a check means editing `checks.yml` and the `## Tooling` block in `CLAUDE.md`, in
 the same commit.** `checks.yml` and its two entry points stay each repository's own.
 → ADR 0013, D4.
 

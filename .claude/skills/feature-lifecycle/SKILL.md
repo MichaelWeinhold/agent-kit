@@ -72,7 +72,7 @@ guard refuses a wrong branch but cannot move work already made there.
 
 ## 3. All the checks pass locally, with no errors
 
-Run the `## Tooling` block in `AGENTS.md`, not a copy:
+Run the `## Tooling` block in `CLAUDE.md`, not a copy:
 
 ```bash
 uv run python scripts/run_checks.py .
