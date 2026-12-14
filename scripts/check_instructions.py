@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from agent_kit import MANIFEST, ProblemError, payload
 from kit_settings import PROJECT, TABLE, Settings, SettingsError, settings
 
 LIMIT = 200
@@ -56,6 +57,8 @@ JOB = re.compile(r"^  ([A-Za-z0-9_-]+):[ \t]*$", re.MULTILINE)
 CHECKS_PREFIX = "checks / "
 RUN_STEP = re.compile(r"^\s+run:[ \t]*(\S.*?)\s*$", re.MULTILINE)
 OPEN_BOX = re.compile(r"^\s*- \[ \]", re.MULTILINE)
+BARE_CITATION = re.compile(r"(?<!kit )\bADRs? (\d{4})\b")
+EVALS = "evals"
 
 
 def frontmatter(text: str) -> str | None:
@@ -295,7 +298,7 @@ def combined_problems(root: Path) -> list[str]:
         f"the always-on set is {total} lines and the combined ceiling is "
         f"{COMBINED_LIMIT} — {names}. The per-file limit of {LIMIT} is satisfied by "
         f"splitting one file in two, so this is the number that catches regrowth. "
-        f"{RELOCATE} → ADR 0004, D3."
+        f"{RELOCATE} → kit ADR 0004, D3."
     ]
 
 
@@ -303,7 +306,7 @@ def on_demand_problems(root: Path) -> list[str]:
     loaded = on_demand(root)
     found = [
         f"{path.relative_to(root).as_posix()} is {count} lines and the limit is {limit}. "
-        "Split the procedure or move its rationale into an ADR. → ADR 0004, D3."
+        "Split the procedure or move its rationale into an ADR. → kit ADR 0004, D3."
         for path, count, limit in loaded
         if count > limit
     ]
@@ -312,7 +315,7 @@ def on_demand_problems(root: Path) -> list[str]:
         found.append(
             f"the skills and path-scoped rules are {total} lines and the on-demand ceiling is "
             f"{ON_DEMAND_LIMIT}. Trim them to .claude/rules/instruction-files.md. "
-            "→ ADR 0004, D3."
+            "→ kit ADR 0004, D3."
         )
     return found
 
@@ -323,7 +326,7 @@ def width_problems(root: Path) -> list[str]:
         name = path.relative_to(root).as_posix()
         found += [
             f"{name}:{number} is {len(line)} characters of prose and the limit is "
-            f"{PROSE_WIDTH}. Rewrap it; fenced code and tables are exempt. → ADR 0004, D3."
+            f"{PROSE_WIDTH}. Rewrap it; fenced code and tables are exempt. → kit ADR 0004, D3."
             for number, line in prose_lines(path.read_text(encoding="utf-8"))
             if len(line) > PROSE_WIDTH
         ]
@@ -349,13 +352,13 @@ def manual_steps_problems(root: Path) -> list[str]:
         found.append(
             f"{MANUAL_STEPS.as_posix()} is {count} lines and the ceiling is "
             f"{MANUAL_STEPS_INDEX_CEILING}. It holds the rules and one row per file; move "
-            f"anything else into the file for its subsystem. → ADR 0010, D3."
+            f"anything else into the file for its subsystem. → kit ADR 0010, D3."
         )
     found += [
         f"{path.relative_to(root).as_posix()} is {count} lines and the ceiling is "
         f"{MANUAL_STEPS_FILE_CEILING}. Move the record into {history(root)}, "
         "rationale for a tracked file into a README.md beside it, "
-        "or a second subsystem into a file of its own. → ADR 0010, D3."
+        "or a second subsystem into a file of its own. → kit ADR 0010, D3."
         for path in manual_steps_files(root)
         if (count := line_count(path)) > MANUAL_STEPS_FILE_CEILING
     ]
@@ -395,7 +398,7 @@ def import_problems(root: Path) -> list[str]:
         return []
     return [
         f"{LOCAL} must open with {' and '.join(IMPORTS)}, one per line and in that "
-        "order, so the shipped rules load before this repository's own. → ADR 0002, D4."
+        "order, so the shipped rules load before this repository's own. → kit ADR 0002, D4."
     ]
 
 
@@ -427,7 +430,7 @@ def settings_problems(root: Path) -> list[str]:
             found.append(
                 f"{SETTINGS} sets {name} to {json.dumps(actual)} and it must be "
                 f"{json.dumps(expected)}; a value of the wrong type is discarded in "
-                "silence. → ADR 0011, D2."
+                "silence. → kit ADR 0011, D2."
             )
     return found
 
@@ -479,7 +482,7 @@ def required_check_problems(root: Path) -> list[str]:
     try:
         required = settings(root).required_checks
     except SettingsError as error:
-        return [f"{error}. → ADR 0002, D1."]
+        return [f"{error}. → kit ADR 0002, D1."]
     path = root / WORKFLOW
     if not path.is_file():
         return []
@@ -500,7 +503,7 @@ def gate_problems(root: Path) -> list[str]:
     return [
         f"{GATE} does not grant {permission}. Without it the GraphQL call for "
         "closingIssuesReferences succeeds and returns an empty list, so the gate passes "
-        "every pull request in silence. → ADR 0001, D5."
+        "every pull request in silence. → kit ADR 0001, D5."
         for permission in GATE_PERMISSIONS
         if permission not in declared
     ]
@@ -553,6 +556,31 @@ def skill_problems(root: Path) -> list[str]:
     return found
 
 
+def citation_problems(root: Path) -> list[str]:
+    if not (root / MANIFEST).is_file():
+        return []
+    try:
+        shipped = payload(root).files
+    except ProblemError as error:
+        return [str(error)]
+    found: list[str] = []
+    for file in shipped:
+        if EVALS in file.source.parts:
+            continue
+        try:
+            text = (root / file.source).read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        found += [
+            f"{file.source}:{number} cites ADR {match.group(1)} bare. A shipped file cites "
+            f"the kit's as 'kit ADR {match.group(1)}', on one line, since a repository "
+            "that takes the kit numbers its own ADRs. → kit ADR 0014, D2."
+            for number, line in enumerate(text.splitlines(), start=1)
+            for match in BARE_CITATION.finditer(line)
+        ]
+    return found
+
+
 def problems(root: Path) -> list[str]:
     return (
         length_problems(root)
@@ -568,6 +596,7 @@ def problems(root: Path) -> list[str]:
         + gate_problems(root)
         + glob_problems(root)
         + skill_problems(root)
+        + citation_problems(root)
     )
 
 

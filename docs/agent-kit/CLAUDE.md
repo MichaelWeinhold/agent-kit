@@ -1,7 +1,7 @@
 # Claude Code
 
 The rules are in `AGENTS.md`, which `CLAUDE.md` imports before this file rather than
-symlinking it. → ADR 0004, D1.
+symlinking it. → kit ADR 0004, D1.
 
 ## What Claude Code loads on its own
 
@@ -56,4 +56,4 @@ uniform, and a wrong one fails silently:
 
 **Run `claude doctor` after editing the file** — `check_instructions.py` asserts
 only these five. If a session instruction asks for an attribution trailer anyway,
-this repository's rule wins. → ADR 0011, D1.
+this repository's rule wins. → kit ADR 0011, D1.

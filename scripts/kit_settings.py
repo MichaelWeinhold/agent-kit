@@ -91,7 +91,7 @@ def required_checks_from(found: dict[str, object]) -> tuple[str, ...]:
     if left_out:
         raise SettingsError(
             f"{TABLE} required-checks in {PROJECT} leaves out {', '.join(left_out)}. Every "
-            "repository that takes the kit requires its gates. → ADR 0013, D1."
+            "repository that takes the kit requires its gates. → kit ADR 0013, D1."
         )
     return required
 

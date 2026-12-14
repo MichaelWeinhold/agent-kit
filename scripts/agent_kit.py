@@ -390,7 +390,7 @@ def caller_problems(root: Path, lock: Lock) -> list[str]:
     for path in workflow_files(root):
         found += [
             f"{path.relative_to(root).as_posix()} calls {workflow} at {ref}, and {LOCK} is at "
-            f"{lock.commit}. Move both with sync. → ADR 0013, D2."
+            f"{lock.commit}. Move both with sync. → kit ADR 0013, D2."
             for workflow, ref in uses.findall(path.read_text(encoding="utf-8"))
             if ref != lock.commit
         ]
@@ -405,7 +405,7 @@ def dependabot_problems(root: Path, lock: Lock) -> list[str]:
     pattern = f"{lock.calls.repository}*"
     return [
         f"{DEPENDABOT} line {start + 1} lets Dependabot move the kit's pin, which only sync "
-        f'moves; run sync, which ignores "{pattern}" there. → ADR 0013, D3.'
+        f'moves; run sync, which ignores "{pattern}" there. → kit ADR 0013, D3.'
         for start, end, _key in actions_entries(lines)
         if not ignores(lines[start:end], pattern)
     ]

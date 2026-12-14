@@ -7,7 +7,7 @@ paths:
 
 The `check` job in `checks.yml` runs exactly the `## Tooling` block of `CLAUDE.md`, in
 that order, after its `uv sync --locked`. `scripts/check_instructions.py` compares the two
-lists for **equality**, so add a flag on both sides or neither. → ADR 0005, D1.
+lists for **equality**, so add a flag on both sides or neither. → kit ADR 0005, D1.
 
 **Never skip a check, mark it `continue-on-error`, or make it conditional on the changed
 paths.**
@@ -36,18 +36,18 @@ call rather than copy:
 
 **Adding a check means editing `checks.yml` and the `## Tooling` block in `CLAUDE.md`, in
 the same commit.** `checks.yml` and its two entry points stay each repository's own.
-→ ADR 0013, D4.
+→ kit ADR 0013, D4.
 
 ## The kit's reusable workflows and their callers
 
 Four workflows are shared: `workflow_call` here, each called by a `kit-<name>.yml` of a
 few lines that holds its trigger, `concurrency` and permissions. A taking repository gets
-the same callers, pinned to the kit's commit. → ADR 0013, D1.
+the same callers, pinned to the kit's commit. → kit ADR 0013, D1.
 
 | Reusable | Its caller's trigger | What it does |
 |---|---|---|
 | `pr-closes.yml` | PR into `main`, including on `edited` | One gate on the PR's closing references. |
-| `pr-dependencies.yml` | PR into `main`, including on `edited` | One gate: each package new in a manifest `manifests` in `[tool.agent-kit]` names has its `## Dependency:` section in the PR body. → ADR 0009, D1. |
+| `pr-dependencies.yml` | PR into `main`, including on `edited` | One gate: each package new in a manifest `manifests` in `[tool.agent-kit]` names has its `## Dependency:` section in the PR body. → kit ADR 0009, D1. |
 | `pr-bug-test.yml` | PR into `main`, including on `edited` | One gate: a PR closing a `bug` issue changes a file under `tests/`, or its body has a line `No reproduction: <why>`. |
 | `close-finished-parent.yml` | an issue closed | Closes its parent, and that parent's, once every sub-issue is closed. |
 
@@ -61,15 +61,15 @@ the same callers, pinned to the kit's commit. → ADR 0013, D1.
 Two kinds of check stay out of the `check` job:
 
 - **A check that needs the network or a credential.** `scripts/check_issue_umbrellas.py`
-  runs on demand. → ADR 0005, D3.
+  runs on demand. → kit ADR 0005, D3.
 - **A gate that reads the pull request itself.** `pr-closes.yml`, `pr-dependencies.yml`
   and `pr-bug-test.yml` keep their own file, and their callers their own trigger and
-  `concurrency` group: `checks.yml` also runs where no PR body exists. → ADR 0005, D2.
+  `concurrency` group: `checks.yml` also runs where no PR body exists. → kit ADR 0005, D2.
 
 ## Releases
 
 A release is a tag on `main`, cut by hand; nothing in the pipeline publishes or tags.
-→ ADR 0008, D1.
+→ kit ADR 0008, D1.
 
 ## Adding a check that touches history
 

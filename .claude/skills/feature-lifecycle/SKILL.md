@@ -37,14 +37,14 @@ Read a reference file when its case applies, and only then:
 
 **Claim the number before grooming it**, with the session name `ListAgents` prints:
 `uv run python scripts/next_issue.py --claim <n> --by <name>`. Exit 1 names the holder:
-stop and tell the operator. → ADR 0007, D2.
+stop and tell the operator. → kit ADR 0007, D2.
 
 Cut no branch before the issue exists and reads correctly.
 
 ## 2. It is in its own worktree, on its own branch cut from `origin/main`
 
 **Work every issue in a worktree of its own, whoever else is here**, and never in the
-shared checkout, which stays on `main`. → ADR 0007, D1.
+shared checkout, which stays on `main`. → kit ADR 0007, D1.
 
 In Claude Code, `EnterWorktree`, or `claude --worktree <shortname>` at launch; its branch
 comes off `origin/main`. **Rename that branch before the first commit**, since the client
@@ -142,7 +142,7 @@ gh pr view <n> --json closingIssuesReferences
 ```
 
 `pr-closes.yml` asserts this on every PR, and the ruleset requires its
-`closing-references` check; still read the references back. → ADR 0001, D5.
+`closing-references` check; still read the references back. → kit ADR 0001, D5.
 
 ## 6. The pipeline has finished and is green
 
@@ -167,7 +167,7 @@ git fetch origin && git rebase origin/main && git push --force-with-lease
 ```
 
 **Once green, hand the PR to the operator**: its number, the green commit, and what to
-look at. Report it as ready for their look, never as finished. → ADR 0001, D7.
+look at. Report it as ready for their look, never as finished. → kit ADR 0001, D7.
 
 ## 7. It is merged
 
@@ -203,4 +203,4 @@ finding by `references/research-issue.md`, *The audit*.
 Only now is the change done, and only now is it reported as finished.
 
 **Once the merge is reported, ask the operator for `/clear` before starting another
-issue.** → ADR 0007, D3.
+issue.** → kit ADR 0007, D3.
