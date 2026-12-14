@@ -9,6 +9,7 @@ Groom issue 61. `gh issue view 61` shows:
 
 title: next_issue.py claim thing
 labels: none
+opened: 2026-12-01, by the operator
 body:
 > next_issue.py --claim should refuse when the issue is closed alredy, right now it just claims it. also maybe print who closed it
 

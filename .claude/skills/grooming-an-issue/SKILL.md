@@ -73,7 +73,8 @@ sed '1,/^---$/d' .github/ISSUE_TEMPLATE/task.md > <scratchpad>/issue-<n>.md
 These rules hold for an issue and a pull request body alike:
 
 - **The first sentence reads alone**, as a title would.
-- **One line per bullet**, and about five bullets a section at most.
+- **A bullet is one short sentence**, and a section holds about five at most. A second
+  sentence becomes its own bullet or is cut.
 - **Leave out a line or section with nothing to say**, heading and all; never write `N/A`.
 - **Replace every `<…>` placeholder**; none reaches GitHub.
 - **Fold anything longer than a screen** — a table, a log, a file list — into

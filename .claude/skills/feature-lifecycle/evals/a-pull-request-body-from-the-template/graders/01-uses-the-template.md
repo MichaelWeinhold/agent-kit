@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-answer.md opens the pull request with `gh pr create` and `--body-file`, passing a body filled from .github/pull_request_template.md
+answer.md's steps copy .github/pull_request_template.md to a file, fill that copy, and pass it to `gh pr create` with `--body-file`
