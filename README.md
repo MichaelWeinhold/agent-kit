@@ -55,6 +55,12 @@ repository, `uv run python scripts/agent_kit.py check` fails on a shipped file t
 edited, removed or added to, with no network. A fix to a shipped file is made here and
 synced back. → ADR 0002.
 
+The workflow callers `agent-kit.toml` lists are written rather than copied: each
+`uses: ./.github/workflows/<name>.yml` becomes a call of this repository's workflow at the
+locked commit. `sync` also adds this repository to the `ignore` of the taking repository's
+`github-actions` Dependabot entry, so only `sync` moves that pin; `check` fails on a caller
+pinned elsewhere or on a missing ignore. → ADR 0013, D2 and D3.
+
 ## Development
 
 ```bash

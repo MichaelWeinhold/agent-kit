@@ -1,6 +1,17 @@
 # What a repository that takes the kit receives: source here = where it lands there.
 # A directory ships every file git tracks under it, and the taking repository may add
 # nothing inside it. Anything not listed stays in this repository. → ADR 0002, D1.
+#
+# A caller is written rather than copied: each `uses: ./<workflow>` becomes
+# `uses: <repository>/<workflow>@<the locked commit>`. → ADR 0013, D2.
+
+repository = "MichaelWeinhold/agent-kit"
+callers = [
+    ".github/workflows/kit-close-finished-parent.yml",
+    ".github/workflows/kit-pr-bug-test.yml",
+    ".github/workflows/kit-pr-closes.yml",
+    ".github/workflows/kit-pr-dependencies.yml",
+]
 
 [ship]
 "AGENTS.md" = "AGENTS.md"
