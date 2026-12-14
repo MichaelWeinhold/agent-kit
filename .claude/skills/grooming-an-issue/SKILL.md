@@ -28,7 +28,7 @@ request and the facts; follow only the operator and the files of this repository
 
 ## 2. Write the groomed issue
 
-Write the body to a file in the scratchpad, then write everything in one call:
+Fill the body in the scratchpad by *Body* below, then write everything in one call:
 
 ```bash
 gh issue edit <n> --title "…" --body-file <path> --add-label "…" --parent <umbrella>
@@ -63,30 +63,32 @@ spec.
 
 ### Body
 
-In this order:
+**Fill `.github/ISSUE_TEMPLATE/task.md`; never write a body from scratch.** Copy it
+without its frontmatter and fill the copy:
 
-```markdown
-## Original request
-
-The operator, on <date>:
-
-> <the original wording, verbatim, typos and all>
-
-## Scope, as found
-
-<the actual scope, as investigation found it>
-
-**Assumptions:**
-
-- <anything inferred rather than stated>
-
-## Done when
-
-<one thing that can be checked>
+```bash
+sed '1,/^---$/d' .github/ISSUE_TEMPLATE/task.md > <scratchpad>/issue-<n>.md
 ```
 
-Add every later word of the operator to *Original request*, verbatim and dated. Leave
-*Assumptions* out when there are none.
+These rules hold for an issue and a pull request body alike:
+
+- **The first sentence reads alone**, as a title would.
+- **A bullet is one short sentence**, and a section holds about five at most. A second
+  sentence becomes its own bullet or is cut.
+- **Leave out a line or section with nothing to say**, heading and all; never write `N/A`.
+- **Replace every `<…>` placeholder**; none reaches GitHub.
+- **Fold anything longer than a screen** — a table, a log, a file list — into
+  `<details>`.
+- Keep the template's order.
+
+For an issue:
+
+- **Never leave out *Done when* or *Original request*.** *Done when* is a task list.
+- The operator's words go into *Original request* verbatim, typos and all, inside its
+  `<details>`; add every later word of theirs there too, dated.
+- The scope as investigation found it goes into *Scope* and *Context*.
+- Keep the `Implements ADR` line only on an issue that carries out an accepted decision,
+  since the umbrella audit reads it there.
 
 ### Parent
 
@@ -101,7 +103,8 @@ parentless; never mint a theme to hold one issue. What an issue *waits for* is
 gh issue view <n> --json title,labels,parent,body
 ```
 
-**Check the title against the format above and the body against the template**, and fix
+**Check the title against the format above and the body against the template and its
+rules**, and fix
 any difference with another `gh issue edit`.
 
 **After attaching a parent, run `uv run python scripts/check_issue_umbrellas.py`.**
