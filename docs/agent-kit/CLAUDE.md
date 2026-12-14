@@ -1,7 +1,7 @@
 # Claude Code
 
 The rules are in `AGENTS.md`, which `CLAUDE.md` imports before this file rather than
-symlinking it. → kit ADR 0004, D1.
+symlinking it. → kit ADR 0004, D4.
 
 ## What Claude Code loads on its own
 

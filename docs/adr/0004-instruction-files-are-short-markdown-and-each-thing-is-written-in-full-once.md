@@ -1,6 +1,6 @@
 # 4. Instruction files are short markdown, and each thing is written in full once
 
-- **Status:** Accepted
+- **Status:** Proposed
 - **Date:** 2026-12-14
 
 In the context of rules that several agent clients read from the clone, facing a rule one
@@ -23,12 +23,6 @@ rule.
 
 ## Decision
 
-### D1 — `AGENTS.md` holds the rules for every agent, in markdown
-
-`CLAUDE.md` imports it with `@AGENTS.md` and adds only what is specific to Claude Code.
-Frontmatter holds only a field a client reads. Every agent client reads markdown from the
-clone, and only one of them reads `CLAUDE.md`.
-
 ### D2 — Each thing is written in full in one home, and every other mention is a pointer
 
 Invariants and commands go in `AGENTS.md`, rationale in `README.md`, decisions in
@@ -41,6 +35,13 @@ drift apart.
 The ceilings are 200 lines per always-on file and 270 for the pair, 500 per skill, 200 per
 rule and 1000 for everything loaded on demand. The wrap makes a line count measure content
 rather than line length.
+
+### D4 — `AGENTS.md` holds the kit's rules, and `CLAUDE.md` adds a repository's own
+
+A repository's `CLAUDE.md` imports `@AGENTS.md` and `@docs/agent-kit/CLAUDE.md`, the
+Claude Code part, and then holds what is true of that repository alone, as ADR 0002, D4
+has it. Frontmatter holds only a field a client reads. Every agent client reads markdown
+from the clone, and the shipped files stay whole.
 
 ## Rejected alternatives
 
@@ -55,10 +56,12 @@ rather than line length.
 - **Good:** every agent reads the same rules, and a change to one lands in one place.
 - **Bad:** the ceilings force a split before a file feels full.
 - **Bad:** a rule's reason sits one pointer away from the rule.
+- **Bad:** an agent that reads `AGENTS.md` and not `CLAUDE.md` misses a repository's own
+  rules, its `## Tooling` block included.
 
 ## Confirmation
 
-- D1: `CLAUDE.md`'s `@AGENTS.md` import, and `/context` as `CLAUDE.md`, *A check that is
-  not in CI*, describes it.
 - D2: `AGENTS.md`, *Where a new rule goes*, and `.claude/rules/instruction-files.md`.
 - D3: `scripts/check_instructions.py`.
+- D4: `CLAUDE.md`'s two imports, and `/context` as `docs/agent-kit/CLAUDE.md`, *A check
+  that is not in CI*, describes it.
