@@ -24,10 +24,10 @@ paths.**
 The `secrets` job pipes `git ls-files` through `git check-ignore`. **Never give it a list
 of its own**; `.gitignore` is the single statement of what must never be tracked.
 
-## One file, two entry points
+## One file, its entry points
 
 The checks live in **one** `workflow_call` workflow, `checks.yml`, which the entry points
-call rather than copy:
+call rather than copy. Every repository has at least these two:
 
 | Workflow | Trigger | What it does |
 |---|---|---|
@@ -46,13 +46,15 @@ the same callers, pinned to the kit's commit. → kit ADR 0013, D1.
 
 | Reusable | Its caller's trigger | What it does |
 |---|---|---|
-| `pr-closes.yml` | PR into `main`, including on `edited` | One gate on the PR's closing references. |
-| `pr-dependencies.yml` | PR into `main`, including on `edited` | One gate: each package new in a manifest `manifests` in `[tool.agent-kit]` names has its `## Dependency:` section in the PR body. → kit ADR 0009, D1. |
-| `pr-bug-test.yml` | PR into `main`, including on `edited` | One gate: a PR closing a `bug` issue changes a file under `tests/`, or its body has a line `No reproduction: <why>`. |
+| `pr-closes.yml` | any PR, including on `edited` | One gate on the PR's closing references. |
+| `pr-dependencies.yml` | any PR, including on `edited` | One gate: each package new in a manifest `manifests` in `[tool.agent-kit]` names has its `## Dependency:` section in the PR body. → kit ADR 0009, D1. |
+| `pr-bug-test.yml` | any PR, including on `edited` | One gate: a PR closing a `bug` issue changes a file under `tests/`, or its body has a line `No reproduction: <why>`. |
 | `close-finished-parent.yml` | an issue closed | Closes its parent, and that parent's, once every sub-issue is closed. |
 
 - **Grant permissions in the caller.** A called workflow can only lower them, so the
   reusable one declares none.
+- **Filter no caller by its base branch.** A repository that promotes `main` into a
+  branch of its own gates that pull request too, under the same check names.
 - **Name every caller's job `kit`.** Each gate then reports as `kit / <its job>`, the name
   the ruleset requires.
 - **Change a shared workflow here only.** A taking repository receives it with the next
@@ -68,8 +70,9 @@ Two kinds of check stay out of the `check` job:
 
 ## Releases
 
-A release is a tag on `main`, cut by hand; nothing in the pipeline publishes or tags.
-→ kit ADR 0008, D1.
+A release of the kit is a tag on `main`, cut by hand; nothing in the pipeline publishes
+or tags. → kit ADR 0008, D1. A repository that deploys from a branch of its own states
+how in a rule of its own.
 
 The operator then offers it from the kit by its `rolling-out-a-release` skill. A
 repository that takes the kit receives it as one issue and one pull request, judged by its
