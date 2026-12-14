@@ -179,7 +179,7 @@ def problems(added: frozenset[str], body: str, manifests: tuple[str, ...] = (PYT
         if answers is None:
             found.append(
                 f"{name} is new in a {' or '.join(manifests)} and the PR body has no "
-                f"'## Dependency: {name}' section. ADR 0009, D1: a package is added only when "
+                f"'## Dependency: {name}' section. kit ADR 0009, D1: a package is added only when "
                 "it is worth it, and the "
                 f"pull request says why, answering each question:\n{template(name)}"
             )
@@ -192,7 +192,7 @@ def problems(added: frozenset[str], body: str, manifests: tuple[str, ...] = (PYT
         if missing:
             found.append(
                 f"'## Dependency: {name}' answers no numbered item for: "
-                f"{'; '.join(missing)}. ADR 0009, D1 asks all six."
+                f"{'; '.join(missing)}. kit ADR 0009, D1 asks all six."
             )
     return found
 

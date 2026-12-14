@@ -804,3 +804,73 @@ def test_fences_tables_and_frontmatter_are_exempt_from_the_width(tmp_path: Path)
         encoding="utf-8",
     )
     assert problems(root) == []
+
+
+def stage(root: Path) -> None:
+    subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+
+
+def kit_tree(tmp_path: Path, shipped: dict[str, str]) -> Path:
+    root = instruction_tree(tmp_path)
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    shipped = {"scripts/agent_kit.py": "print('kit')\n", **shipped}
+    lines = "".join(f'"{name}" = "{name}"\n' for name in shipped)
+    (root / "agent-kit.toml").write_text(f"[ship]\n{lines}", encoding="utf-8")
+    for name, text in shipped.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    stage(root)
+    return root
+
+
+def test_a_shipped_file_citing_a_kit_adr_passes(tmp_path: Path) -> None:
+    root = kit_tree(tmp_path, {"docs/x.md": "→ kit ADR 0014, D2; kit ADRs 0002 and 0013.\n"})
+    assert problems(root) == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        pytest.param("→ ADR 0014, D2.", id="bare"),
+        pytest.param("ADRs 0002 and 0013 decided it.", id="plural"),
+        pytest.param('raise Error("→ ADR 0014, D2.")', id="in a script"),
+    ],
+)
+def test_a_shipped_file_citing_an_adr_bare_fails(tmp_path: Path, line: str) -> None:
+    root = kit_tree(tmp_path, {"docs/x.md": "# X\n\n" + line + "\n"})
+    found = problems(root)
+    assert len(found) == 1
+    assert found[0].startswith("docs/x.md:3 cites ADR 00")
+    assert "kit ADR 0014, D2" in found[0]
+
+
+def test_a_citation_wrapped_after_kit_fails(tmp_path: Path) -> None:
+    root = kit_tree(tmp_path, {"docs/x.md": "decided by kit\nADR 0014, D2.\n"})
+    assert [problem[:20] for problem in problems(root)] == ["docs/x.md:2 cites AD"]
+
+
+def test_bare_citations_outside_the_shipped_files_and_in_evals_pass(tmp_path: Path) -> None:
+    root = kit_tree(
+        tmp_path,
+        {
+            ".claude/skills/demo/evals/case/prompt.md": "ADR 0012 says so.\n",
+            "docs/x.md": "the shell pattern ADR 0*<n> is no citation\n",
+        },
+    )
+    (root / "README.md").write_text("→ ADR 0014, D2.\n", encoding="utf-8")
+    stage(root)
+    assert problems(root) == []
+
+
+def test_a_repository_without_a_manifest_is_not_scanned(tmp_path: Path) -> None:
+    root = instruction_tree(tmp_path)
+    (root / "docs").mkdir(exist_ok=True)
+    (root / "docs" / "x.md").write_text("→ ADR 0014, D2.\n", encoding="utf-8")
+    assert problems(root) == []
+
+
+def test_a_manifest_naming_an_untracked_file_is_reported(tmp_path: Path) -> None:
+    root = kit_tree(tmp_path, {"docs/x.md": "fine\n"})
+    subprocess.run(["git", "rm", "-q", "--cached", "docs/x.md"], cwd=root, check=True)
+    assert problems(root) == ["agent-kit.toml ships docs/x.md, which git does not track"]

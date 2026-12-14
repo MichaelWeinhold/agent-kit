@@ -1,8 +1,8 @@
 # AGENTS.md
 
 Rules for any coding agent in a repository that takes agent-kit. Every line is an
-instruction; the reasoning is in `docs/adr/`. This file is shipped by the kit: what is
-true of one repository alone is in its own `CLAUDE.md`, below the imports. → ADR 0002, D4.
+instruction; the reasoning is in `docs/adr/`. The kit ships this file: what is true of
+one repository alone is in its own `CLAUDE.md`, below the imports. → kit ADR 0002, D4.
 
 ## Where a new rule goes
 
@@ -29,10 +29,10 @@ writes for itself is folded in or deleted, never left as a truth nobody sees.
 ## Shipped files
 
 **Never edit a file `agent-kit.lock` lists.** `scripts/agent_kit.py check` fails on it:
-make the change in the kit, and take it with the next sync. → ADR 0002, D3.
+make the change in the kit, and take it with the next sync. → kit ADR 0002, D3.
 
 **Give a shipped script a fact of this repository in `[tool.agent-kit]`** in
-`pyproject.toml`; a key left out takes its default. → ADR 0002, D1.
+`pyproject.toml`; a key left out takes its default. → kit ADR 0002, D1.
 
 | Key | What it is | Default |
 |---|---|---|
@@ -81,15 +81,15 @@ These are mechanisms, and hold whether or not a procedure is read:
   `ruff check --fix`.
 
 **Work every issue in its own `git worktree`**, never in the shared checkout, which stays
-on `main`. → ADR 0007, D1.
+on `main`. → kit ADR 0007, D1.
 
 **Run the `## Tooling` block locally before every push**; CI confirms a green result,
 never discovers it. **Never merge a PR whose pipeline has not finished, and never bypass
 the ruleset.** **Hand a green PR to the operator and merge it only on their word**, or on
-green by itself when they said beforehand they will not look at it. → ADR 0001, D7.
+green by itself when they said beforehand they will not look at it. → kit ADR 0001, D7.
 
-**Add a package only when it is worth it.** The PR that adds one answers ADR 0009, D1's
-six questions in a `## Dependency: <name>` section per package; a version bump needs none.
+**Add a package only when it is worth it.** Its PR answers kit ADR 0009, D1's six
+questions in a `## Dependency: <name>` section per package; a version bump needs none.
 
 ## Testing
 
