@@ -2,7 +2,6 @@ name: PR closing references
 
 on:
   pull_request:
-    branches: [main]
     # edited, because a body fixed without a push has to re-run this. That trigger is why
     # the gate is not a step in checks.yml: there it would re-run every offline check on
     # every edit of a description.
