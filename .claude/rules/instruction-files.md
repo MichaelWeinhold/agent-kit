@@ -10,7 +10,7 @@ paths:
 # Writing instruction text
 
 Where a rule goes is `AGENTS.md`, *Where a new rule goes*. This file is how it is written.
-→ kit ADR 0004, D1–D3.
+→ kit ADR 0004, D2, D4 and D5.
 
 - **One directive per sentence**: what to do, not why.
 - **A reason is at most one clause, and only where it decides a case the directive does

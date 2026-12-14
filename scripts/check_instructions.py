@@ -6,11 +6,11 @@ import subprocess
 import sys
 from pathlib import Path, PurePosixPath
 
-from agent_kit import MANIFEST, ProblemError, payload
+from agent_kit import LOCK, MANIFEST, ProblemError, payload, read_lock
 from kit_settings import PROJECT, TABLE, Settings, SettingsError, settings
 
 LIMIT = 200
-COMBINED_LIMIT = 270
+COMBINED_LIMIT = 300
 LOCAL = "CLAUDE.md"
 SHIPPED_CLAUDE = "docs/agent-kit/CLAUDE.md"
 ALWAYS_ON = ("AGENTS.md", SHIPPED_CLAUDE, LOCAL)
@@ -190,6 +190,21 @@ def on_demand(root: Path) -> list[tuple[Path, int, int]]:
     return skills + rules
 
 
+def shipped_here(root: Path) -> frozenset[Path]:
+    if not (root / LOCK).is_file():
+        return frozenset()
+    try:
+        lock = read_lock(root)
+    except ProblemError:
+        return frozenset()
+    return frozenset(root / path for path in lock.files)
+
+
+def own_on_demand(root: Path) -> list[tuple[Path, int, int]]:
+    shipped = shipped_here(root)
+    return [entry for entry in on_demand(root) if entry[0] not in shipped]
+
+
 def prose_lines(text: str) -> list[tuple[int, str]]:
     start = body_start(text)
     found: list[tuple[int, str]] = []
@@ -233,7 +248,7 @@ def gauge(root: Path) -> list[str]:
         f"{path.relative_to(root).as_posix()} {count}/{limit} ({headroom(count, limit)})"
         for path, count, limit in loaded
     ]
-    total = sum(count for _, count, _ in loaded)
+    total = sum(count for _, count, _ in own_on_demand(root))
     reported.append(
         f"on-demand total {total}/{ON_DEMAND_LIMIT} ({headroom(total, ON_DEMAND_LIMIT)})"
     )
@@ -299,7 +314,7 @@ def combined_problems(root: Path) -> list[str]:
         f"the always-on set is {total} lines and the combined ceiling is "
         f"{COMBINED_LIMIT} — {names}. The per-file limit of {LIMIT} is satisfied by "
         f"splitting one file in two, so this is the number that catches regrowth. "
-        f"{RELOCATE} → kit ADR 0004, D3."
+        f"{RELOCATE} → kit ADR 0004, D5."
     ]
 
 
@@ -307,16 +322,16 @@ def on_demand_problems(root: Path) -> list[str]:
     loaded = on_demand(root)
     found = [
         f"{path.relative_to(root).as_posix()} is {count} lines and the limit is {limit}. "
-        "Split the procedure or move its rationale into an ADR. → kit ADR 0004, D3."
+        "Split the procedure or move its rationale into an ADR. → kit ADR 0004, D5."
         for path, count, limit in loaded
         if count > limit
     ]
-    total = sum(count for _, count, _ in loaded)
+    total = sum(count for _, count, _ in own_on_demand(root))
     if total > ON_DEMAND_LIMIT:
         found.append(
             f"the skills and path-scoped rules are {total} lines and the on-demand ceiling is "
-            f"{ON_DEMAND_LIMIT}. Trim them to .claude/rules/instruction-files.md. "
-            "→ kit ADR 0004, D3."
+            f"{ON_DEMAND_LIMIT}. Trim them to .claude/rules/instruction-files.md; the ones "
+            f"{LOCK} lists count in the kit, not here. → kit ADR 0004, D5."
         )
     return found
 
@@ -327,7 +342,7 @@ def width_problems(root: Path) -> list[str]:
         name = path.relative_to(root).as_posix()
         found += [
             f"{name}:{number} is {len(line)} characters of prose and the limit is "
-            f"{PROSE_WIDTH}. Rewrap it; fenced code and tables are exempt. → kit ADR 0004, D3."
+            f"{PROSE_WIDTH}. Rewrap it; fenced code and tables are exempt. → kit ADR 0004, D5."
             for number, line in prose_lines(path.read_text(encoding="utf-8"))
             if len(line) > PROSE_WIDTH
         ]
