@@ -97,14 +97,14 @@ These are mechanisms, and hold whether or not a procedure is read:
   `ruff check --fix`.
 
 **Work every issue in its own `git worktree`**, never in the shared checkout, which stays
-on `main`. → ADR 0001, D10.
+on `main`. → ADR 0007, D1.
 
 **Run the checks above locally before every push**; CI confirms a green result, never
 discovers it. **Never merge a PR whose pipeline has not finished, and never bypass the
 ruleset.** **Hand a green PR to the operator and merge it only on their word**, or on
-green by itself when they said beforehand they will not look at it. → ADR 0001, D11.
+green by itself when they said beforehand they will not look at it. → ADR 0001, D7.
 
-**Add a package only when it is worth it.** The PR that adds one answers ADR 0001, D7's
+**Add a package only when it is worth it.** The PR that adds one answers ADR 0009, D1's
 six questions in a `## Dependency: <name>` section per package; a version bump needs none.
 
 ## Code style
