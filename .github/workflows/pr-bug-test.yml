@@ -1,18 +1,7 @@
-name: PR bug test
+name: PR bug test, reusable
 
 on:
-  pull_request:
-    branches: [main]
-    types: [opened, edited, synchronize, reopened]
-
-concurrency:
-  group: pr-bug-test-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
-permissions:
-  contents: read
-  pull-requests: read
-  issues: read
+  workflow_call:
 
 jobs:
   bug-test:

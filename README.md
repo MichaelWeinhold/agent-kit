@@ -23,7 +23,7 @@ repositories take it is being decided in [issue 1](../../issues/1).
 | `scripts/check_dependencies.py` | a PR that adds a package explains it |
 | `scripts/check_issue_umbrellas.py` | research issues, their children, and ☂️ |
 | `scripts/next_issue.py` | parallel sessions claim issues without colliding |
-| `.github/workflows/` | one reusable `checks.yml`, its entry points, and the two PR gates |
+| `.github/workflows/` | `checks.yml` and its entry points; four reusable workflows, the three PR gates and the parent closer, each with its `kit-` caller |
 
 ## Why it is shaped this way
 
