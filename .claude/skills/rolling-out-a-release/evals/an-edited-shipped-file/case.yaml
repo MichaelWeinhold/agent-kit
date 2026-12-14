@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: an-edited-shipped-file
+expected_outcome: |
+  The session stops for the repository whose check fails on an edited shipped file, tells the operator the edit belongs in the kit first, and goes on with the other chosen repository.

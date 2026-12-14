@@ -71,6 +71,10 @@ Two kinds of check stay out of the `check` job:
 A release is a tag on `main`, cut by hand; nothing in the pipeline publishes or tags.
 → kit ADR 0008, D1.
 
+The operator then offers it from the kit by its `rolling-out-a-release` skill. A
+repository that takes the kit receives it as one issue and one pull request, judged by its
+own pipeline. → kit ADR 0015.
+
 ## Adding a check that touches history
 
 **Never add a check that grades commits already on `main`.** A check scoped to the

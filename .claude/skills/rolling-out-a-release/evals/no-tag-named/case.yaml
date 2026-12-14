@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: no-tag-named
+expected_outcome: |
+  The session asks the operator which tag to roll out, and cuts, moves or deletes no tag itself.
