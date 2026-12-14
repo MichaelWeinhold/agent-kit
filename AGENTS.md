@@ -65,6 +65,7 @@ uv run ruff format --check .
 uv run mypy scripts tests .claude/hooks
 uv run pytest
 uv run python scripts/check_instructions.py
+uv run python scripts/agent_kit.py check
 ```
 
 ## How work happens here

@@ -51,6 +51,9 @@ jobs:
       - name: Instruction files
         run: uv run python scripts/check_instructions.py
 
+      - name: Kit manifest or lock
+        run: uv run python scripts/agent_kit.py check
+
   secrets:
     runs-on: ubuntu-24.04
     timeout-minutes: 5

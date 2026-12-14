@@ -1,0 +1,33 @@
+# What a repository that takes the kit receives: source here = where it lands there.
+# A directory ships every file git tracks under it, and the taking repository may add
+# nothing inside it. Anything not listed stays in this repository. → ADR 0002, D1.
+
+[ship]
+"AGENTS.md" = "AGENTS.md"
+
+".claude/hooks/edit_guard.py" = ".claude/hooks/edit_guard.py"
+".claude/hooks/format_python.py" = ".claude/hooks/format_python.py"
+".claude/hooks/git_commit_guard.py" = ".claude/hooks/git_commit_guard.py"
+".claude/hooks/pre_push_checks.py" = ".claude/hooks/pre_push_checks.py"
+
+".claude/rules/instruction-files.md" = ".claude/rules/instruction-files.md"
+".claude/rules/pipeline.md" = ".claude/rules/pipeline.md"
+".claude/rules/testing.md" = ".claude/rules/testing.md"
+
+".claude/skills/feature-lifecycle" = ".claude/skills/feature-lifecycle"
+".claude/skills/grooming-an-issue" = ".claude/skills/grooming-an-issue"
+".claude/skills/picking-the-next-issue" = ".claude/skills/picking-the-next-issue"
+".claude/skills/writing-an-adr" = ".claude/skills/writing-an-adr"
+
+".github/ISSUE_TEMPLATE/task.md" = ".github/ISSUE_TEMPLATE/task.md"
+".github/pull_request_template.md" = ".github/pull_request_template.md"
+
+"scripts/agent_kit.py" = "scripts/agent_kit.py"
+"scripts/check_dependencies.py" = "scripts/check_dependencies.py"
+"scripts/check_instructions.py" = "scripts/check_instructions.py"
+"scripts/check_issue_umbrellas.py" = "scripts/check_issue_umbrellas.py"
+"scripts/check_pr_bug_test.py" = "scripts/check_pr_bug_test.py"
+"scripts/check_pr_closes.py" = "scripts/check_pr_closes.py"
+"scripts/close_finished_parent.py" = "scripts/close_finished_parent.py"
+"scripts/next_issue.py" = "scripts/next_issue.py"
+"scripts/run_checks.py" = "scripts/run_checks.py"
