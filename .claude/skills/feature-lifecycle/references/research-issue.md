@@ -42,7 +42,7 @@ close, and a missing or stray ☂️.
 
 The parentless issues on **stdout** are information and do not fail the run. **Answer a
 finding with `gh issue edit`, not a commit.** It needs the network and a token, so it is
-not one of the local checks. → ADR 0001, D4; `.claude/rules/pipeline.md`, *One file,
+not one of the local checks. → ADR 0005, D3; `.claude/rules/pipeline.md`, *One file,
 two entry points*.
 
 Attaching the first child puts ☂️ on the research issue's title, and it never comes off
