@@ -1,7 +1,7 @@
 # 8. A release of the kit is a tag on `main`, cut by hand
 
-- **Status:** Proposed
-- **Date:** 2026-12-08
+- **Status:** Accepted
+- **Date:** 2026-12-14
 
 In the context of a kit that nothing deploys and other repositories pin, facing a branch
 model taken from repositories that promote to a host or a device, we decided for `main`

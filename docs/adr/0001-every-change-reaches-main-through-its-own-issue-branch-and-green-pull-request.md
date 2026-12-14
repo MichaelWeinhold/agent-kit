@@ -1,6 +1,6 @@
 # 1. Every change reaches `main` through its own issue, branch and green pull request
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
 
 In the context of a workflow kit, facing agents that rebuild a procedure from memory and

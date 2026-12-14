@@ -1,7 +1,7 @@
 # 6. A research issue ends in an accepted ADR, and its follow-ups are its sub-issues
 
-- **Status:** Proposed
-- **Date:** 2026-12-08
+- **Status:** Accepted
+- **Date:** 2026-12-14
 
 In the context of open questions that agents research and the operator decides, facing
 code written before its decision exists and follow-ups that lose the decision they came

@@ -1,7 +1,7 @@
 # 11. The client's settings are asserted, value and type, by a check
 
-- **Status:** Proposed
-- **Date:** 2026-12-08
+- **Status:** Accepted
+- **Date:** 2026-12-14
 
 In the context of a client whose settings decide what it writes into commits and pull
 requests, facing a value of the wrong type that the client discards in silence, we

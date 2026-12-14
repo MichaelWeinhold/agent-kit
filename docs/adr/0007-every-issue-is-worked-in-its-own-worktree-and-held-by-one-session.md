@@ -1,6 +1,6 @@
 # 7. Every issue is worked in its own worktree and held by one session
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
 
 In the context of several agent sessions running against one clone at once, facing a

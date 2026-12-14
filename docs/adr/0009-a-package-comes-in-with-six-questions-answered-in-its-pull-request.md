@@ -1,7 +1,7 @@
 # 9. A package comes in with six questions answered in its pull request
 
-- **Status:** Proposed
-- **Date:** 2026-12-08
+- **Status:** Accepted
+- **Date:** 2026-12-14
 
 In the context of a kit whose scripts use the standard library only, facing an agent that
 adds a package to solve a small problem without saying why, we decided for six written

@@ -1,7 +1,7 @@
 # 10. Hand-made state outside the repository is written down in `docs/manual-steps/`
 
-- **Status:** Proposed
-- **Date:** 2026-12-08
+- **Status:** Accepted
+- **Date:** 2026-12-14
 
 In the context of settings made by hand outside the repository, facing state that only
 one person's memory can rebuild, we decided for one file per subsystem in
