@@ -622,6 +622,60 @@ def test_a_file_one_line_over_the_ceiling_fails_naming_the_moves(
     assert "shorten" not in captured.err
 
 
+def write_table(root: Path, table: str) -> None:
+    (root / "pyproject.toml").write_text(f"[tool.agent-kit]\n{table}\n", encoding="utf-8")
+
+
+def test_the_ceiling_names_the_history_directory_the_table_gives(tmp_path: Path) -> None:
+    root = instruction_tree(tmp_path)
+    write_table(root, 'history = "docs/pi-history/"')
+    write_manual_steps(root, "host.md", "x\n" * (MANUAL_STEPS_FILE_CEILING + 1))
+    assert "Move the record into its file in docs/pi-history/, " in problems(root)[0]
+
+
+KIT_TABLE = (
+    'required-checks = ["checks / check", "checks / secrets", "checks / image", '
+    '"kit / closing-references", "kit / dependencies", "kit / bug-test"]'
+)
+
+
+def test_a_required_check_with_no_job_fails(tmp_path: Path) -> None:
+    root = instruction_tree(tmp_path)
+    write_table(root, KIT_TABLE)
+    workflow = root / ".github" / "workflows" / "checks.yml"
+    workflow.write_text("on:\n  image:\n\n" + workflow.read_text(encoding="utf-8"))
+    found = problems(root)
+    assert len(found) == 1
+    assert "names 'checks / image'" in found[0]
+    assert "no job 'image'" in found[0]
+
+
+def test_a_required_check_with_its_job_passes(tmp_path: Path) -> None:
+    root = instruction_tree(tmp_path)
+    write_table(root, KIT_TABLE)
+    workflow = root / ".github" / "workflows" / "checks.yml"
+    workflow.write_text(
+        workflow.read_text(encoding="utf-8") + "\n  image:\n    runs-on: ubuntu-24.04\n"
+    )
+    assert problems(root) == []
+
+
+def test_without_the_table_the_kit_checks_need_their_jobs(tmp_path: Path) -> None:
+    root = instruction_tree(tmp_path)
+    workflow = root / ".github" / "workflows" / "checks.yml"
+    text = workflow.read_text(encoding="utf-8")
+    workflow.write_text(text.replace("\n  secrets:", "\n  leaks:"), encoding="utf-8")
+    assert ["no job 'secrets'" in problem for problem in problems(root)] == [True]
+
+
+def test_a_malformed_table_fails(tmp_path: Path) -> None:
+    root = instruction_tree(tmp_path)
+    write_table(root, 'required-checks = ["checks / check"]')
+    found = problems(root)
+    assert len(found) == 1
+    assert "leaves out checks / secrets" in found[0]
+
+
 def test_the_index_one_line_over_its_ceiling_fails(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

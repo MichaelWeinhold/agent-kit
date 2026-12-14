@@ -31,6 +31,15 @@ writes for itself is folded in or deleted, never left as a truth nobody sees.
 **Never edit a file `agent-kit.lock` lists.** `scripts/agent_kit.py check` fails on it:
 make the change in the kit, and take it with the next sync. → ADR 0002, D3.
 
+**Give a shipped script a fact of this repository in `[tool.agent-kit]`** in
+`pyproject.toml`; a key left out takes its default. → ADR 0002, D1.
+
+| Key | What it is | Default |
+|---|---|---|
+| `history` | the directory a manual-steps file's records move to | none |
+| `manifests` | the manifests the dependency gate reads: `pyproject.toml`, `package.json`, `Cargo.toml` | `["pyproject.toml"]` |
+| `required-checks` | the checks the branch ruleset requires; each `checks / <job>` is a job in `checks.yml` | the kit's five, below |
+
 ## Read before changing anything
 
 **Read `docs/adr/` for any decision you are about to revisit.** It records what
@@ -54,9 +63,10 @@ decision to follow.
 
 These are mechanisms, and hold whether or not a procedure is read:
 
-- The branch ruleset blocks a merge until `checks / check`, `checks / secrets`,
-  `kit / closing-references`, `kit / dependencies` and `kit / bug-test` are green on an
-  up-to-date branch, and permits no direct push, force push or deletion on `main`.
+- The branch ruleset blocks a merge until every check in `required-checks` is green on
+  an up-to-date branch: at least `checks / check`, `checks / secrets`,
+  `kit / closing-references`, `kit / dependencies` and `kit / bug-test`. It permits no
+  direct push, force push or deletion on `main`.
 - `main` takes **squash or rebase** merges only.
 - `.claude/hooks/git_commit_guard.py` refuses a commit on `main`, a branch named none of
   `<type>/` for a Conventional Commits type, or a branch this session did not switch to;
