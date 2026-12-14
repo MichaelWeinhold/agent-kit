@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import subprocess
 import tomllib
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -307,3 +308,203 @@ def test_a_repository_with_neither_file_cannot_be_checked(
 def test_this_repository_manifest_holds(capsys: pytest.CaptureFixture[str]) -> None:
     assert check(REPO_ROOT) == 0
     assert f"{MANIFEST} ships" in capsys.readouterr().out
+
+
+KIT_REPOSITORY = "owner/kit"
+CALLER = ".github/workflows/kit-gate.yml"
+CALLER_TEXT = "on:\n  pull_request:\n\njobs:\n  kit:\n    uses: ./.github/workflows/gate.yml\n"
+CALLS = f'repository = "{KIT_REPOSITORY}"\ncallers = ["{CALLER}"]\n\n'
+DEPENDABOT = """version: 2
+updates:
+  - package-ecosystem: "uv"
+    directory: "/"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+"""
+IGNORED = f'    ignore:\n      - dependency-name: "{KIT_REPOSITORY}*"\n'
+
+
+@pytest.fixture
+def calling_kit(kit: Path) -> Path:
+    write(
+        kit,
+        {
+            MANIFEST: CALLS + MANIFEST_TEXT,
+            CALLER: CALLER_TEXT,
+            ".github/workflows/gate.yml": "on:\n  workflow_call:\n",
+        },
+    )
+    commit(kit, "v1.1.0")
+    return kit
+
+
+def test_sync_writes_each_caller_pinned_to_the_locked_commit(
+    calling_kit: Path, target: Path
+) -> None:
+    assert sync(calling_kit, target) == 0
+    head = git(calling_kit, "rev-parse", "HEAD")
+    written = (target / CALLER).read_text(encoding="utf-8")
+    assert f"    uses: {KIT_REPOSITORY}/.github/workflows/gate.yml@{head} # v1.1.0\n" in written
+    assert not (target / ".github/workflows/gate.yml").exists()
+    lock = tomllib.loads((target / LOCK).read_text(encoding="utf-8"))
+    assert lock["repository"] == KIT_REPOSITORY
+    assert lock["callers"] == [CALLER]
+    assert CALLER not in lock["files"]
+
+
+def test_an_untagged_sync_pins_without_a_comment(calling_kit: Path, target: Path) -> None:
+    write(calling_kit, {"README.md": "changed\n"})
+    head = commit(calling_kit)
+    assert sync(calling_kit, target, "--untagged") == 0
+    assert f"gate.yml@{head}\n" in (target / CALLER).read_text(encoding="utf-8")
+
+
+def test_check_passes_on_pinned_callers(
+    calling_kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert sync(calling_kit, target) == 0
+    assert check(target) == 0
+    assert "1 callers pinned" in capsys.readouterr().out
+
+
+def test_check_fails_on_a_caller_pinned_elsewhere(
+    calling_kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert sync(calling_kit, target) == 0
+    head = git(calling_kit, "rev-parse", "HEAD")
+    caller = target / CALLER
+    caller.write_text(caller.read_text(encoding="utf-8").replace(head, "a" * 40))
+    assert check(target) == 1
+    err = capsys.readouterr().err
+    assert f"{CALLER} calls .github/workflows/gate.yml at {'a' * 40}" in err
+    assert "ADR 0013, D2" in err
+
+
+def test_check_fails_on_another_workflow_pinning_the_kit_elsewhere(
+    calling_kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert sync(calling_kit, target) == 0
+    write(target, {".github/workflows/own.yaml": f"    uses: {KIT_REPOSITORY}/x.yml@v1\n"})
+    assert check(target) == 1
+    assert ".github/workflows/own.yaml calls x.yml at v1" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        pytest.param(lambda path: path.unlink(), "is missing", id="missing"),
+        pytest.param(
+            lambda path: path.write_text("jobs: {}\n", encoding="utf-8"),
+            f"calls no workflow of {KIT_REPOSITORY}",
+            id="unpinned",
+        ),
+    ],
+)
+def test_check_fails_on_a_missing_or_unpinned_caller(
+    calling_kit: Path,
+    target: Path,
+    capsys: pytest.CaptureFixture[str],
+    change: Callable[[Path], object],
+    message: str,
+) -> None:
+    assert sync(calling_kit, target) == 0
+    change(target / CALLER)
+    assert check(target) == 1
+    assert message in capsys.readouterr().err
+
+
+def test_a_new_tag_removes_a_caller_the_kit_no_longer_has(calling_kit: Path, target: Path) -> None:
+    assert sync(calling_kit, target) == 0
+    write(calling_kit, {MANIFEST: f'repository = "{KIT_REPOSITORY}"\n\n' + MANIFEST_TEXT})
+    commit(calling_kit, "v1.2.0")
+    assert sync(calling_kit, target) == 0
+    assert not (target / CALLER).exists()
+    assert check(target) == 0
+
+
+def test_sync_ignores_the_kit_in_the_github_actions_entry_alone(
+    calling_kit: Path, target: Path
+) -> None:
+    write(target, {".github/dependabot.yml": DEPENDABOT})
+    assert sync(calling_kit, target) == 0
+    written = (target / ".github/dependabot.yml").read_text(encoding="utf-8")
+    assert written == DEPENDABOT.replace('"github-actions"\n', f'"github-actions"\n{IGNORED}')
+    assert sync(calling_kit, target) == 0
+    assert (target / ".github/dependabot.yml").read_text(encoding="utf-8") == written
+    assert check(target) == 0
+
+
+def test_sync_adds_to_an_ignore_list_already_there(calling_kit: Path, target: Path) -> None:
+    existing = DEPENDABOT + '    ignore:\n    - dependency-name: "actions/stale"\n'
+    write(target, {".github/dependabot.yml": existing})
+    assert sync(calling_kit, target) == 0
+    written = (target / ".github/dependabot.yml").read_text(encoding="utf-8")
+    assert written.endswith(
+        f'    ignore:\n    - dependency-name: "{KIT_REPOSITORY}*"\n'
+        '    - dependency-name: "actions/stale"\n'
+    )
+    assert check(target) == 0
+
+
+def test_sync_finds_an_entry_whose_ecosystem_is_not_its_first_key(
+    calling_kit: Path, target: Path
+) -> None:
+    reordered = 'version: 2\nupdates:\n  - directory: "/"\n    package-ecosystem: github-actions\n'
+    write(target, {".github/dependabot.yml": reordered})
+    assert sync(calling_kit, target) == 0
+    assert (target / ".github/dependabot.yml").read_text(encoding="utf-8") == (
+        f'version: 2\nupdates:\n  - directory: "/"\n{IGNORED}'
+        "    package-ecosystem: github-actions\n"
+    )
+
+
+def test_check_fails_when_the_ignore_is_missing(
+    calling_kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert sync(calling_kit, target) == 0
+    write(target, {".github/dependabot.yml": DEPENDABOT})
+    assert check(target) == 1
+    err = capsys.readouterr().err
+    assert ".github/dependabot.yml line 6 lets Dependabot move the kit's pin" in err
+    assert "ADR 0013, D3" in err
+
+
+def test_a_target_without_dependabot_gets_none(calling_kit: Path, target: Path) -> None:
+    assert sync(calling_kit, target) == 0
+    assert not (target / ".github/dependabot.yml").exists()
+
+
+@pytest.mark.parametrize(
+    ("files", "message"),
+    [
+        pytest.param({CALLER: "jobs: {}\n"}, "no 'uses: ./<workflow>' line", id="no local uses"),
+        pytest.param(
+            {CALLER: CALLER_TEXT.replace("gate.yml", "absent.yml")},
+            "calls .github/workflows/absent.yml, which git does not track",
+            id="untracked workflow",
+        ),
+        pytest.param(
+            {MANIFEST: CALLS.replace(KIT_REPOSITORY, "no-owner") + MANIFEST_TEXT},
+            "expected owner/name",
+            id="malformed repository",
+        ),
+        pytest.param(
+            {MANIFEST: CALLS.replace(".github/workflows/", "ci/") + MANIFEST_TEXT},
+            "is not in .github/workflows",
+            id="caller outside workflows",
+        ),
+    ],
+)
+def test_the_kit_check_fails_on_a_caller_sync_cannot_pin(
+    calling_kit: Path,
+    files: dict[str, str],
+    message: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    write(calling_kit, files)
+    git(calling_kit, "add", "-A")
+    assert check(calling_kit) == 1
+    assert message in capsys.readouterr().err
