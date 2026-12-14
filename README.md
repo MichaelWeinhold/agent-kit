@@ -17,6 +17,7 @@ repositories take it is being decided in [issue 1](../../issues/1).
 | `.claude/skills/` | `feature-lifecycle`, `grooming-an-issue`, `picking-the-next-issue` |
 | `.claude/rules/` | how instruction text is written; the pipeline; the tests |
 | `.claude/hooks/git_commit_guard.py` | refuses a commit on `main`, on a stray branch, with a body or with an AI trailer |
+| `agent-kit.toml`, `scripts/agent_kit.py` | what a taking repository receives; `sync` writes it at a tag with a lock, `check` fails on drift |
 | `scripts/check_instructions.py` | sizes, widths, frontmatter, settings, and the local-checks / CI parity |
 | `scripts/check_pr_closes.py` | a PR closes only its own issue, and never a research issue |
 | `scripts/check_dependencies.py` | a PR that adds a package explains it |
@@ -38,6 +39,20 @@ the mechanisms make the important parts impossible to skip.
 **Decisions are written down with what would reopen them.** `docs/adr/` records each
 decision, the alternatives it rejected, and the condition under which each one should be
 looked at again.
+
+## Taking the kit
+
+`agent-kit.toml` names every shipped file and where it lands. From a clean checkout of a
+tag here, write them into a repository's clone, then open a pull request there:
+
+```bash
+uv run python scripts/agent_kit.py sync ../other-repository
+```
+
+That writes `agent-kit.lock`: the tag, its commit and each file's SHA-256. In the taking
+repository, `uv run python scripts/agent_kit.py check` fails on a shipped file that was
+edited, removed or added to, with no network. A fix to a shipped file is made here and
+synced back. → ADR 0002.
 
 ## Development
 
