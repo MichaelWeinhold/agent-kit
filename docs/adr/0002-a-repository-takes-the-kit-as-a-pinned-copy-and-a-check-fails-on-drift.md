@@ -1,6 +1,6 @@
 # 2. A repository takes the kit as a pinned copy, and a check fails on drift
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
 - **Issue:** #1
 

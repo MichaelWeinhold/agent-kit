@@ -1,6 +1,6 @@
 # 15. A release reaches each taking repository as one pull request
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
 - **Issue:** #1
 

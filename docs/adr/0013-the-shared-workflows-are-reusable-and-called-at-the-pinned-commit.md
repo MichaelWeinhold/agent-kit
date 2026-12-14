@@ -1,6 +1,6 @@
 # 13. The shared workflows are reusable, and called at the pinned commit
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
 - **Issue:** #1
 

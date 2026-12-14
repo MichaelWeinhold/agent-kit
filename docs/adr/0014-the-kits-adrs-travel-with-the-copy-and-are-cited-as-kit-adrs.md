@@ -1,6 +1,6 @@
 # 14. The kit's ADRs travel with the copy, and are cited as kit ADRs
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
 - **Issue:** #1
 
