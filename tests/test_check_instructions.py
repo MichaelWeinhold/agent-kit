@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from agent_kit import LOCK
 from check_instructions import (
     COMBINED_LIMIT,
     GATE_PERMISSIONS,
@@ -23,6 +24,7 @@ from check_instructions import (
     always_on_files,
     line_count,
     main,
+    on_demand,
     problems,
 )
 
@@ -474,7 +476,10 @@ def test_the_gauge_counts_an_unscoped_rule_into_the_total(
     assert main(["check_instructions.py", str(root)]) == 0
     reported = capsys.readouterr().out.splitlines()
     assert f".claude/rules/unscoped.md 40/{LIMIT} (160 lines of headroom)" in reported
-    assert f"always-on total 161/{COMBINED_LIMIT} (109 lines of headroom)" in reported
+    assert (
+        f"always-on total 161/{COMBINED_LIMIT} ({COMBINED_LIMIT - 161} lines of headroom)"
+        in reported
+    )
 
 
 def test_a_file_with_no_headroom_reports_zero_rather_than_passing_silently(
@@ -761,6 +766,30 @@ def test_the_on_demand_ceiling_fails_while_every_skill_is_under_its_limit(
     found = problems(root)
     assert len(found) == 1
     assert f"the on-demand ceiling is {ON_DEMAND_LIMIT}" in found[0]
+
+
+def test_a_skill_the_lock_lists_is_left_out_of_the_on_demand_total(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = instruction_tree(tmp_path)
+    share = ON_DEMAND_LIMIT // 3 + 1
+    for directory in ("grooming-an-issue", "upgrading-the-host", "using-the-host"):
+        write_long_skill(root, directory, share)
+    assert problems(root) != []
+    (root / LOCK).write_text(
+        f'tag = "v1.0.0"\ncommit = "{"a" * 40}"\n\n[files]\n'
+        f'".claude/skills/grooming-an-issue/SKILL.md" = "{"b" * 64}"\n',
+        encoding="utf-8",
+    )
+    assert problems(root) == []
+    own = sum(count for _, count, _ in on_demand(root)) - share
+    assert main(["check_instructions.py", str(root)]) == 0
+    reported = capsys.readouterr().out.splitlines()
+    assert any(line.startswith(".claude/skills/grooming-an-issue/SKILL.md ") for line in reported)
+    assert (
+        f"on-demand total {own}/{ON_DEMAND_LIMIT} ({ON_DEMAND_LIMIT - own} lines of headroom)"
+        in reported
+    )
 
 
 def test_a_skill_git_ignores_is_not_measured(tmp_path: Path) -> None:

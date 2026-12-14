@@ -30,18 +30,19 @@ Invariants and commands go in `AGENTS.md`, rationale in `README.md`, decisions i
 what must hold whatever an agent decides in settings or hooks. Two full copies of one thing
 drift apart.
 
-### D3 — Instruction files stay within line ceilings, with prose wrapped at 90
-
-The ceilings are 200 lines per always-on file and 270 for the pair, 500 per skill, 200 per
-rule and 1000 for everything loaded on demand. The wrap makes a line count measure content
-rather than line length.
-
 ### D4 — `AGENTS.md` holds the kit's rules, and `CLAUDE.md` adds a repository's own
 
 A repository's `CLAUDE.md` imports `@AGENTS.md` and `@docs/agent-kit/CLAUDE.md`, the
 Claude Code part, and then holds what is true of that repository alone, as ADR 0002, D4
 has it. Frontmatter holds only a field a client reads. Every agent client reads markdown
 from the clone, and the shipped files stay whole.
+
+### D5 — Instruction files stay within line ceilings, with prose wrapped at 90
+
+The ceilings are 200 lines per always-on file and 300 for all of them together, 500 per
+skill and 200 per rule. A repository's own skills and path-scoped rules stay within 1000
+lines together; the ones `agent-kit.lock` lists count in the kit, where they can be
+trimmed. The wrap makes a line count measure content rather than line length.
 
 ## Rejected alternatives
 
@@ -62,6 +63,6 @@ from the clone, and the shipped files stay whole.
 ## Confirmation
 
 - D2: `AGENTS.md`, *Where a new rule goes*, and `.claude/rules/instruction-files.md`.
-- D3: `scripts/check_instructions.py`.
 - D4: `CLAUDE.md`'s two imports, and `/context` as `docs/agent-kit/CLAUDE.md`, *A check
   that is not in CI*, describes it.
+- D5: `scripts/check_instructions.py`.
