@@ -4,7 +4,7 @@ import json
 import re
 import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from agent_kit import MANIFEST, ProblemError, payload
 from kit_settings import PROJECT, TABLE, Settings, SettingsError, settings
@@ -59,6 +59,7 @@ RUN_STEP = re.compile(r"^\s+run:[ \t]*(\S.*?)\s*$", re.MULTILINE)
 OPEN_BOX = re.compile(r"^\s*- \[ \]", re.MULTILINE)
 BARE_CITATION = re.compile(r"(?<!kit )\bADRs? (\d{4})\b")
 EVALS = "evals"
+KIT_ADRS = PurePosixPath("docs/agent-kit/adr")
 
 
 def frontmatter(text: str) -> str | None:
@@ -565,7 +566,7 @@ def citation_problems(root: Path) -> list[str]:
         return [str(error)]
     found: list[str] = []
     for file in shipped:
-        if EVALS in file.source.parts:
+        if EVALS in file.source.parts or file.destination.is_relative_to(KIT_ADRS):
             continue
         try:
             text = (root / file.source).read_text(encoding="utf-8")

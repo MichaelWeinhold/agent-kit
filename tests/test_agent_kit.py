@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_kit import LOCK, MANIFEST, main
+from agent_kit import LOCK, MANIFEST, main, payload
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 ITSELF = "scripts/agent_kit.py"
@@ -308,6 +308,64 @@ def test_a_repository_with_neither_file_cannot_be_checked(
 def test_this_repository_manifest_holds(capsys: pytest.CaptureFixture[str]) -> None:
     assert check(REPO_ROOT) == 0
     assert f"{MANIFEST} ships" in capsys.readouterr().out
+
+
+def test_this_repository_ships_every_adr_into_the_kit_adr_directory() -> None:
+    listed = git(REPO_ROOT, "ls-files", "docs/adr").splitlines()
+    shipped = {str(file.source): str(file.destination) for file in payload(REPO_ROOT).files}
+    assert "docs/adr/template.md" in listed
+    assert {name: shipped.get(name) for name in listed} == {
+        name: name.replace("docs/adr/", "docs/agent-kit/adr/") for name in listed
+    }
+
+
+@pytest.fixture
+def adr_kit(kit: Path) -> Path:
+    write(
+        kit,
+        {
+            MANIFEST: MANIFEST_TEXT + '"docs/adr" = "docs/agent-kit/adr"\n',
+            "docs/adr/0001-one.md": "# 1. One\n\nSee ADR 0002.\n",
+            "docs/adr/template.md": "# N. Title\n",
+        },
+    )
+    commit(kit, "v1.1.0")
+    return kit
+
+
+def test_sync_lands_the_kit_adrs_in_their_own_directory(adr_kit: Path, target: Path) -> None:
+    write(target, {"docs/adr/0001-own.md": "# 1. Own\n"})
+    assert sync(adr_kit, target) == 0
+    assert (
+        (target / "docs/agent-kit/adr/0001-one.md")
+        .read_text(encoding="utf-8")
+        .endswith("See ADR 0002.\n")
+    )
+    assert (target / "docs/agent-kit/adr/template.md").is_file()
+    assert (target / "docs/adr/0001-own.md").read_text(encoding="utf-8") == "# 1. Own\n"
+    assert check(target) == 0
+
+
+@pytest.mark.parametrize(
+    ("files", "message"),
+    [
+        pytest.param(
+            {"docs/agent-kit/adr/0001-one.md": "# 1. One, amended\n"}, "is edited", id="edited"
+        ),
+        pytest.param({"docs/agent-kit/adr/0016-own.md": "# 16. Own\n"}, "is unlisted", id="added"),
+    ],
+)
+def test_check_fails_on_a_kit_adr_changed_in_the_taking_repository(
+    adr_kit: Path,
+    target: Path,
+    files: dict[str, str],
+    message: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert sync(adr_kit, target) == 0
+    write(target, files)
+    assert check(target) == 1
+    assert f"{next(iter(files))} {message}" in capsys.readouterr().err
 
 
 KIT_REPOSITORY = "owner/kit"
