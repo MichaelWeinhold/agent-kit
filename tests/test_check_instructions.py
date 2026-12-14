@@ -65,12 +65,12 @@ def write_workflow(root: Path, commands: tuple[str, ...], sync: str = "uv sync -
 
 
 def write_gate(root: Path, permissions: tuple[str, ...] = GATE_PERMISSIONS) -> None:
-    path = root / ".github" / "workflows" / "pr-closes.yml"
+    path = root / ".github" / "workflows" / "kit-pr-closes.yml"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         "name: PR closing references\n\npermissions:\n"
         + "".join(f"  {permission}\n" for permission in permissions)
-        + "\njobs:\n  closing-references:\n    runs-on: ubuntu-24.04\n    steps: []\n",
+        + "\njobs:\n  kit:\n    uses: ./.github/workflows/pr-closes.yml\n",
         encoding="utf-8",
     )
 
@@ -315,7 +315,7 @@ def test_a_locked_sync_in_agents_md_fails(tmp_path: Path) -> None:
     assert "must open with 'uv sync'" in found[0]
 
 
-@pytest.mark.parametrize("workflow", ["checks.yml", "pr-closes.yml"])
+@pytest.mark.parametrize("workflow", ["checks.yml", "kit-pr-closes.yml"])
 def test_a_missing_workflow_fails(tmp_path: Path, workflow: str) -> None:
     root = instruction_tree(tmp_path)
     (root / ".github" / "workflows" / workflow).unlink()

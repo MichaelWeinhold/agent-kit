@@ -1,19 +1,7 @@
-name: PR dependencies
+name: PR dependencies, reusable
 
 on:
-  pull_request:
-    branches: [main]
-    # edited, because a Dependency section added to the body without a push has to
-    # re-run this — the same reason pr-closes.yml is not a step in checks.yml.
-    types: [opened, edited, synchronize, reopened]
-
-concurrency:
-  group: pr-dependencies-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
-permissions:
-  contents: read
-  pull-requests: read
+  workflow_call:
 
 jobs:
   dependencies:

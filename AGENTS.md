@@ -82,8 +82,8 @@ uv run python scripts/agent_kit.py check
 These are mechanisms, and hold whether or not a procedure is read:
 
 - The branch ruleset blocks a merge until `checks / check`, `checks / secrets`,
-  `closing-references`, `dependencies` and `bug-test` are green on an up-to-date branch,
-  and permits no direct push, force push or deletion on `main`.
+  `kit / closing-references`, `kit / dependencies` and `kit / bug-test` are green on an
+  up-to-date branch, and permits no direct push, force push or deletion on `main`.
 - `main` takes **squash or rebase** merges only.
 - `.claude/hooks/git_commit_guard.py` refuses a commit on `main`, a branch named none of
   `<type>/` for a Conventional Commits type, or a branch this session did not switch to;

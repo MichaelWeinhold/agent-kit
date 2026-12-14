@@ -1,16 +1,7 @@
-name: Close a finished parent
+name: Close a finished parent, reusable
 
 on:
-  issues:
-    types: [closed]
-
-concurrency:
-  group: close-finished-parent-${{ github.event.issue.number }}
-  cancel-in-progress: false
-
-permissions:
-  contents: read
-  issues: write
+  workflow_call:
 
 jobs:
   close-finished-parent:

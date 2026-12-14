@@ -22,7 +22,7 @@ RULES = Path(".claude/rules")
 SKILLS = Path(".claude/skills")
 SETTINGS = Path(".claude/settings.json")
 WORKFLOW = Path(".github/workflows/checks.yml")
-GATE = Path(".github/workflows/pr-closes.yml")
+GATE = Path(".github/workflows/kit-pr-closes.yml")
 GATE_PERMISSIONS = ("contents: read", "pull-requests: read", "issues: read")
 
 LOCAL_SYNC = "uv sync"
@@ -440,7 +440,7 @@ def parity_problems(root: Path) -> list[str]:
 def gate_problems(root: Path) -> list[str]:
     path = root / GATE
     if not path.is_file():
-        return [f"{GATE} is missing, and it is the gate on a PR's closing references"]
+        return [f"{GATE} is missing, and it calls the gate on a PR's closing references"]
     declared = path.read_text(encoding="utf-8")
     return [
         f"{GATE} does not grant {permission}. Without it the GraphQL call for "

@@ -34,25 +34,37 @@ call rather than copy:
 | `pr.yml` | PR into `main` | The checks. This is the green light on a PR. |
 | `main.yml` | push to `main` | The checks. **Never publishes anything.** |
 
-Four more workflow files are **not** entry points:
-
-| Workflow | Trigger | What it does |
-|---|---|---|
-| `pr-closes.yml` | PR into `main`, including on `edited` | One gate on the PR's closing references. Calls nothing. |
-| `pr-dependencies.yml` | PR into `main`, including on `edited` | One gate: each package new in `pyproject.toml` has its `## Dependency:` section in the PR body. Calls nothing. → ADR 0009, D1. |
-| `pr-bug-test.yml` | PR into `main`, including on `edited` | One gate: a PR closing a `bug` issue changes a file under `tests/`, or its body has a line `No reproduction: <why>`. Calls nothing. |
-| `close-finished-parent.yml` | an issue closed | Closes its parent, and that parent's, once every sub-issue is closed. Calls nothing. |
-
 **Adding a check means editing `checks.yml` and the `## Tooling` block in `AGENTS.md`, in
-the same commit.**
+the same commit.** `checks.yml` and its two entry points stay each repository's own.
+→ ADR 0013, D4.
+
+## The kit's reusable workflows and their callers
+
+Four workflows are shared: `workflow_call` here, each called by a `kit-<name>.yml` of a
+few lines that holds its trigger, `concurrency` and permissions. A taking repository gets
+the same callers, pinned to the kit's commit. → ADR 0013, D1.
+
+| Reusable | Its caller's trigger | What it does |
+|---|---|---|
+| `pr-closes.yml` | PR into `main`, including on `edited` | One gate on the PR's closing references. |
+| `pr-dependencies.yml` | PR into `main`, including on `edited` | One gate: each package new in `pyproject.toml` has its `## Dependency:` section in the PR body. → ADR 0009, D1. |
+| `pr-bug-test.yml` | PR into `main`, including on `edited` | One gate: a PR closing a `bug` issue changes a file under `tests/`, or its body has a line `No reproduction: <why>`. |
+| `close-finished-parent.yml` | an issue closed | Closes its parent, and that parent's, once every sub-issue is closed. |
+
+- **Grant permissions in the caller.** A called workflow can only lower them, so the
+  reusable one declares none.
+- **Name every caller's job `kit`.** Each gate then reports as `kit / <its job>`, the name
+  the ruleset requires.
+- **Change a shared workflow here only.** A taking repository receives it with the next
+  tag and sync.
 
 Two kinds of check stay out of the `check` job:
 
 - **A check that needs the network or a credential.** `scripts/check_issue_umbrellas.py`
   runs on demand. → ADR 0005, D3.
 - **A gate that reads the pull request itself.** `pr-closes.yml`, `pr-dependencies.yml`
-  and `pr-bug-test.yml` keep their own file, trigger and `concurrency` group: `checks.yml`
-  also runs where no PR body exists. → ADR 0005, D2.
+  and `pr-bug-test.yml` keep their own file, and their callers their own trigger and
+  `concurrency` group: `checks.yml` also runs where no PR body exists. → ADR 0005, D2.
 
 ## Releases
 
