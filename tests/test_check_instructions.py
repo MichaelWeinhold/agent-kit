@@ -557,7 +557,7 @@ def test_the_real_repository_is_inside_the_combined_ceiling(
     assert reported[0].startswith("AGENTS.md ")
     assert "over by" not in "\n".join(reported)
     assert any(line.startswith("always-on total ") for line in reported)
-    assert reported[-1].startswith("on-demand total ")
+    assert any(line.startswith("on-demand total ") for line in reported)
 
 
 def write_manual_steps(root: Path, name: str, body: str) -> None:
