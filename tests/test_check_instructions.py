@@ -863,6 +863,18 @@ def test_bare_citations_outside_the_shipped_files_and_in_evals_pass(tmp_path: Pa
     assert problems(root) == []
 
 
+def test_a_bare_citation_among_the_kit_adrs_passes(tmp_path: Path) -> None:
+    root = kit_tree(tmp_path, {"docs/adr/0014-x.md": "Superseded by ADR 0016.\n"})
+    manifest = root / "agent-kit.toml"
+    manifest.write_text(
+        manifest.read_text(encoding="utf-8").replace(
+            '"docs/adr/0014-x.md" = "docs/adr/0014-x.md"', '"docs/adr" = "docs/agent-kit/adr"'
+        ),
+        encoding="utf-8",
+    )
+    assert problems(root) == []
+
+
 def test_a_repository_without_a_manifest_is_not_scanned(tmp_path: Path) -> None:
     root = instruction_tree(tmp_path)
     (root / "docs").mkdir(exist_ok=True)
