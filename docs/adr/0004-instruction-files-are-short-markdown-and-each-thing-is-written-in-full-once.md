@@ -1,6 +1,6 @@
 # 4. Instruction files are short markdown, and each thing is written in full once
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
 
 In the context of rules that several agent clients read from the clone, facing a rule one
