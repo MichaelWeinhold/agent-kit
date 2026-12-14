@@ -8,7 +8,10 @@ from pathlib import Path
 
 LIMIT = 200
 COMBINED_LIMIT = 270
-ALWAYS_ON = ("AGENTS.md", "CLAUDE.md")
+LOCAL = "CLAUDE.md"
+SHIPPED_CLAUDE = "docs/agent-kit/CLAUDE.md"
+ALWAYS_ON = ("AGENTS.md", SHIPPED_CLAUDE, LOCAL)
+IMPORTS = ("@AGENTS.md", f"@{SHIPPED_CLAUDE}")
 MANUAL_STEPS = Path("docs/MANUAL_STEPS.md")
 MANUAL_STEPS_DIR = Path("docs/manual-steps")
 MANUAL_STEPS_INDEX_CEILING = 100
@@ -343,27 +346,40 @@ def manual_steps_problems(root: Path) -> list[str]:
 
 
 def numbering_problems(root: Path) -> list[str]:
-    path = root / "AGENTS.md"
+    path = root / LOCAL
     if not path.is_file():
         return [f"{path.name} is missing"]
     text = path.read_text(encoding="utf-8")
     heading = HEADING.search(text)
     if heading is None:
-        return ["AGENTS.md has no '## Architecture rules' section"]
+        return [f"{LOCAL} has no '## Architecture rules' section"]
     rest = text[heading.end() :]
     following = NEXT_HEADING.search(rest)
     section = rest[: following.start()] if following else rest
     numbers = [int(number) for number in NUMBERED.findall(section)]
     if not numbers:
-        return ["AGENTS.md has no numbered architecture rules"]
+        return [f"{LOCAL} has no numbered architecture rules"]
     expected = list(range(1, len(numbers) + 1))
     if numbers != expected:
         return [
-            "the architecture rules in AGENTS.md read "
+            f"the architecture rules in {LOCAL} read "
             f"{', '.join(str(number) for number in numbers)} and must read "
             f"{', '.join(str(number) for number in expected)}"
         ]
     return []
+
+
+def import_problems(root: Path) -> list[str]:
+    path = root / LOCAL
+    if not path.is_file():
+        return []
+    opening = path.read_text(encoding="utf-8").splitlines()[: len(IMPORTS)]
+    if tuple(line.strip() for line in opening) == IMPORTS:
+        return []
+    return [
+        f"{LOCAL} must open with {' and '.join(IMPORTS)}, one per line and in that "
+        "order, so the shipped rules load before this repository's own. → ADR 0002, D4."
+    ]
 
 
 def value_at(loaded: object, keys: tuple[str, ...]) -> tuple[bool, object]:
@@ -400,12 +416,12 @@ def settings_problems(root: Path) -> list[str]:
 
 
 def tooling_commands(root: Path) -> tuple[list[str], str | None]:
-    path = root / "AGENTS.md"
+    path = root / LOCAL
     if not path.is_file():
-        return [], "AGENTS.md is missing"
+        return [], f"{LOCAL} is missing"
     block = TOOLING.search(path.read_text(encoding="utf-8"))
     if block is None:
-        return [], "AGENTS.md has no bash block under '## Tooling'"
+        return [], f"{LOCAL} has no bash block under '## Tooling'"
     return [line.strip() for line in block.group(1).splitlines() if line.strip()], None
 
 
@@ -425,12 +441,12 @@ def parity_problems(root: Path) -> list[str]:
     if absent is not None or missing is not None:
         return [problem for problem in (absent, missing) if problem is not None]
     if stated[:1] != [LOCAL_SYNC]:
-        return [f"AGENTS.md's '## Tooling' block must open with {LOCAL_SYNC!r}"]
+        return [f"{LOCAL}'s '## Tooling' block must open with {LOCAL_SYNC!r}"]
     if running[:1] != [WORKFLOW_SYNC]:
         return [f"{WORKFLOW}'s check job must open with {WORKFLOW_SYNC!r}"]
     if stated[1:] != running[1:]:
         return [
-            f"the checks in AGENTS.md and in {WORKFLOW} have drifted. AGENTS.md runs "
+            f"the checks in {LOCAL} and in {WORKFLOW} have drifted. {LOCAL} runs "
             f"{stated[1:]} and the check job runs {running[1:]}. They are compared for "
             "equality, so a flag on one side has to be added to the other or dropped."
         ]
@@ -505,6 +521,7 @@ def problems(root: Path) -> list[str]:
         + on_demand_problems(root)
         + width_problems(root)
         + manual_steps_problems(root)
+        + import_problems(root)
         + numbering_problems(root)
         + settings_problems(root)
         + parity_problems(root)

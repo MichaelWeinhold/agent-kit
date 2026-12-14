@@ -1,41 +1,55 @@
 @AGENTS.md
+@docs/agent-kit/CLAUDE.md
 
-# Claude Code
+# agent-kit
 
-The rules are in `AGENTS.md`, imported here rather than symlinked. → ADR 0004, D1.
+What is true of this repository alone. The two files above are the ones it ships.
+→ ADR 0002, D4.
 
-## What Claude Code loads on its own
+## What this is
 
-What `AGENTS.md` names as file paths, this client loads for you:
+The shared agent workflow — instruction-file rules, skills, the commit guard, the guard
+scripts and the PR gates — worked in this repository by that same workflow, and taken by
+other repositories as a pinned copy. → README; issue 1 for the plan.
 
-| Path | When it loads |
-|---|---|
-| `.claude/skills/*/SKILL.md` | name and description at startup, body when invoked |
-| `.claude/rules/*.md` | when a file matching the rule's `paths:` is read |
-| `.claude/settings.json` | at startup |
-| `.claude/hooks/git_commit_guard.py` | before every `Bash` call |
-| `.claude/hooks/pre_push_checks.py` | before every `Bash` call |
-| `.claude/hooks/edit_guard.py` | before every `Edit`, `Write` and `NotebookEdit` call |
-| `.claude/hooks/format_python.py` | after every `Edit` and `Write` call |
+**Change a shipped file here only**; `agent-kit.toml` lists them.
 
-**Never write a rule that only works when this client loads it** — another agent
-opens those files itself.
+## Architecture rules
 
-This client also writes `.claude/settings.local.json` on an "always allow"
-answer — not gitignored, so a status read shows it. Fold it into
-`.claude/settings.json` or delete it. → `AGENTS.md`, *Where a new rule goes*.
+The numbers are stable: cite them, and keep them consecutive when one is added.
 
-## Working in a worktree
+1. **Name no repository that takes the kit, its product, its host or its owner's
+   details.** This repository is public; a shared file is written for any repository.
+2. **Write every script in Python 3.12's standard library, with no runtime package.** A
+   repository that takes the kit needs only `uv` and Python to run it.
+3. **Shell out only to `git`, `gh` and `uv`**, each named once in a module constant.
+   → ADR 0012.
+4. **Keep a script's exit codes to `0` clean, `1` problems found, `2` could not run**,
+   and print problems to stderr.
 
-Every issue is worked in its own worktree, by `feature-lifecycle`, steps 2 and 7. Two
-client facts constrain the commands:
+## Tooling
 
-- From inside a worktree the client refuses any git command it cannot verify as
-  staying there — a command substitution is enough, and so is a heredoc that
-  quotes one. Split it into plain, separate commands rather than reaching for
-  `git -C`.
-- `worktree.baseRef` is `fresh` in the settings, so a new worktree's branch
-  comes off `origin/main` and not off whatever the shared checkout is on.
+Python 3.12 and `uv` — never pip or poetry. `ruff` for lint and format, `mypy`
+strict, `pytest`.
+
+```bash
+uv sync
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy scripts tests .claude/hooks
+uv run pytest
+uv run python scripts/check_instructions.py
+uv run python scripts/agent_kit.py check
+```
+
+## Code style
+
+- **Write raw code.** No inline comments, no docstrings, no block comments.
+- **Type strictly, with no half measures.** `mypy` runs `strict` and
+  `warn_unreachable`.
+- **Never write `Any` in our own code** — ruff's `ANN401` makes it an error.
+- **Take `gh` and `git` output in as `object`** and narrow it with `isinstance`; a
+  payload of the wrong shape exits `2`, never a guess.
 
 ## Changing a skill
 
@@ -47,25 +61,3 @@ evals run, the version on `main` as the baseline**, and put both pass rates in t
   from the skill directory.
 - A case's prompt runs no command and asks for the plan in `answer.md`, since a run in
   this repository reaches GitHub.
-
-## A check that is not in CI
-
-**`/context`** — `CLAUDE.md` appears exactly once under **Memory files**, with
-`AGENTS.md` inside it. Twice means something else is loading `AGENTS.md` as
-well, and the rules are in context in duplicate.
-
-## Attribution
-
-`.claude/settings.json` sets `includeGitInstructions: false`,
-`autoCompactWindow: 200000` and three attribution keys. Their types are not
-uniform, and a wrong one fails silently:
-
-| Key | Type | Off is |
-|---|---|---|
-| `attribution.commit` | string — the attribution text, trailers included | `""` |
-| `attribution.pr` | string — the text appended to a PR description | `""` |
-| `attribution.sessionUrl` | boolean — appends the claude.ai session link | `false` |
-
-**Run `claude doctor` after editing the file** — `check_instructions.py` asserts
-only these five. If a session instruction asks for an attribution trailer anyway,
-this repository's rule wins. → ADR 0011, D1.

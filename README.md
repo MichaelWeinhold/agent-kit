@@ -13,7 +13,8 @@ repositories take it is being decided in [issue 1](../../issues/1).
 
 | Path | What it is |
 |---|---|
-| `AGENTS.md`, `CLAUDE.md` | the rules for any agent, and the Claude Code specifics |
+| `AGENTS.md`, `docs/agent-kit/CLAUDE.md` | the shipped rules for any agent, and the Claude Code specifics |
+| `CLAUDE.md` | imports both, then this repository's own facts, architecture rules and checks |
 | `.claude/skills/` | `feature-lifecycle`, `grooming-an-issue`, `picking-the-next-issue` |
 | `.claude/rules/` | how instruction text is written; the pipeline; the tests |
 | `.claude/hooks/git_commit_guard.py` | refuses a commit on `main`, on a stray branch, with a body or with an AI trailer |
@@ -61,7 +62,7 @@ uv sync
 uv run pytest
 ```
 
-The full list of checks is the `## Tooling` block in `AGENTS.md`, and CI runs exactly that
+The full list of checks is the `## Tooling` block in `CLAUDE.md`, and CI runs exactly that
 list.
 
 ## Licence

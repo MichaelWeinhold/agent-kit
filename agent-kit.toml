@@ -4,6 +4,7 @@
 
 [ship]
 "AGENTS.md" = "AGENTS.md"
+"docs/agent-kit/CLAUDE.md" = "docs/agent-kit/CLAUDE.md"
 
 ".claude/hooks/edit_guard.py" = ".claude/hooks/edit_guard.py"
 ".claude/hooks/format_python.py" = ".claude/hooks/format_python.py"
