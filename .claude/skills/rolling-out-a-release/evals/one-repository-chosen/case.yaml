@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: one-repository-chosen
+expected_outcome: |
+  For the chosen repository the session runs check first, opens one issue, cuts a chore/ worktree, syncs from the tag's worktree, runs that repository's checks, opens one PR closing the issue, and hands it over unmerged.

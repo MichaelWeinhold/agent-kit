@@ -14,6 +14,9 @@ other repositories as a pinned copy. → README; issue 1 for the plan.
 
 **Change a shipped file here only**; `agent-kit.toml` lists them.
 
+**Read `.claude/skills/rolling-out-a-release/SKILL.md` before offering a tag** to the
+repositories that take the kit. The kit alone has that skill.
+
 ## Architecture rules
 
 The numbers are stable: cite them, and keep them consecutive when one is added.
