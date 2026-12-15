@@ -23,4 +23,4 @@ paths:
 ## Running the suite
 
 Replay a red with the `--randomly-seed=<n>` it printed, never a retry. Debug one test with
-`-p no:randomly`; never pin an order.
+`-p no:randomly`; never pin an order. → kit ADR 0017.
