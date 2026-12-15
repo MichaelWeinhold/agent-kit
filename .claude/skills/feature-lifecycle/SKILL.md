@@ -84,8 +84,9 @@ check, never the hook.
 
 **On an issue labelled `bug`, a failing test comes before the fix**, by
 `references/bug-reproduction.md`. The required `bug-test` check fails a PR that closes a
-`bug` issue and changes no file under `tests/`, unless its body has a line
-`No reproduction: <why>`.
+`bug` issue and changes no test file, unless its body has a line
+`No reproduction: <why>`. What counts as a test file is the `pr-bug-test.yml` row in
+`.claude/rules/pipeline.md`.
 
 ## 4. It is committed
 
