@@ -186,6 +186,27 @@ def test_the_branch_check_survives_a_compound_command(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
+    "command",
+    [
+        f"uv run x | head -5; {WELL_FORMED}",
+        f"a&&{WELL_FORMED}",
+        f"a;{WELL_FORMED}",
+        f"a||{WELL_FORMED}",
+        f"a|{WELL_FORMED}",
+    ],
+)
+def test_a_commit_after_a_glued_separator_is_seen(tmp_path: Path, command: str) -> None:
+    result = guard(command, repository(tmp_path, "main"))
+    assert result.returncode == 2
+    assert "commit on main" in result.stderr
+
+
+def test_a_separator_inside_quotes_stays_in_the_message(feature_branch: Path) -> None:
+    command = 'git commit -m "chore(#1): split a;b && c|d"'
+    assert guard(command, feature_branch).returncode == 0
+
+
+@pytest.mark.parametrize(
     "branch",
     ["feat/nav-drawer", "fix/poll-error-173", "chore/branch-guard", "docs/adr-template"],
 )
@@ -302,6 +323,8 @@ def test_a_second_switch_replaces_the_record(feature_branch: Path) -> None:
         "git checkout -B chore/intent-guard",
         "git switch -c chore/intent-guard",
         "git checkout --quiet -b chore/intent-guard",
+        "git fetch -q;git checkout -b chore/intent-guard",
+        "true&&git switch -c chore/intent-guard",
     ],
 )
 def test_every_switch_form_records_the_branch(feature_branch: Path, command: str) -> None:

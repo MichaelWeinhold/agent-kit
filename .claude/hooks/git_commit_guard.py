@@ -61,8 +61,11 @@ RENAME = (
 
 
 def segments(command: str) -> list[list[str]]:
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    lexer.commenters = ""
     try:
-        words = shlex.split(command, comments=False, posix=True)
+        words = list(lexer)
     except ValueError:
         return []
     found: list[list[str]] = []
