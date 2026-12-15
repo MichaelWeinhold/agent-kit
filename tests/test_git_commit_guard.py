@@ -16,7 +16,8 @@ GUARD = ROOT / ".claude" / "hooks" / "git_commit_guard.py"
 SETTINGS = ROOT / ".claude" / "settings.json"
 SHELL = "/bin/sh"
 
-WELL_FORMED = 'git commit -m "chore(#45): enforce the git rules with settings and hooks"'
+COMMIT = 'commit -m "chore(#45): enforce the git rules with settings and hooks"'
+WELL_FORMED = f"git {COMMIT}"
 
 
 SESSION = "11111111-2222-3333-4444-555555555555"
@@ -384,6 +385,67 @@ def test_a_commit_on_a_protected_branch_outranks_the_record(tmp_path: Path) -> N
     result = guard(WELL_FORMED, path, session=SESSION)
     assert result.returncode == 2
     assert "commit on main" in result.stderr
+
+
+def apart(tmp_path: Path, session: str, target: str) -> tuple[Path, Path]:
+    return (
+        repository(tmp_path / "session", session),
+        repository(tmp_path / "target", target),
+    )
+
+
+@pytest.mark.parametrize(
+    "move",
+    [
+        "cd {target} && git",
+        "cd {target}; git",
+        "cd ../target && git",
+        "git -C {target}",
+        "cd .. && git -C target",
+        "cd {target} && cd . && git",
+    ],
+)
+def test_a_commit_is_judged_by_the_directory_it_moves_to(tmp_path: Path, move: str) -> None:
+    session, target = apart(tmp_path, "main", "chore/a-change")
+    command = f"{move.format(target=target)} {COMMIT}"
+    assert guard(command, session).returncode == 0
+
+
+@pytest.mark.parametrize("move", ["cd {target} && git", "git -C {target}"])
+def test_a_commit_moved_onto_main_is_blocked(tmp_path: Path, move: str) -> None:
+    session, target = apart(tmp_path, "chore/a-change", "main")
+    command = f"{move.format(target=target)} {COMMIT}"
+    result = guard(command, session)
+    assert result.returncode == 2
+    assert "commit on main" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "move",
+    [
+        'cd "$TARGET" && git',
+        "cd $(echo {target}) && git",
+        "cd `echo {target}` && git",
+        "cd {target}/nowhere; git",
+        "cd - && git",
+        'cd "$TARGET" && cd ../target && git',
+        'git -C "$TARGET"',
+    ],
+)
+def test_an_unresolvable_move_is_judged_by_the_session(tmp_path: Path, move: str) -> None:
+    session, target = apart(tmp_path, "main", "chore/a-change")
+    command = f"{move.format(target=target)} {COMMIT}"
+    result = guard(command, session)
+    assert result.returncode == 2
+    assert "commit on main" in result.stderr
+
+
+def test_a_switch_after_a_cd_is_recorded_where_it_happens(tmp_path: Path) -> None:
+    session, target = apart(tmp_path, "chore/start", "chore/start")
+    command = f"cd {target} && git checkout -b chore/intent-guard"
+    assert guard(command, session, session=SESSION).returncode == 0
+    assert record(target).read_text().strip() == "chore/intent-guard"
+    assert not record(session).exists()
 
 
 def test_malformed_input_passes(feature_branch: Path) -> None:
