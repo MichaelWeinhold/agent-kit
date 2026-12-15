@@ -48,7 +48,7 @@ the same callers, pinned to the kit's commit. → kit ADR 0013, D1.
 |---|---|---|
 | `pr-closes.yml` | any PR, including on `edited` | One gate on the PR's closing references. |
 | `pr-dependencies.yml` | any PR, including on `edited` | One gate: each package new in a manifest `manifests` in `[tool.agent-kit]` names has its `## Dependency:` section in the PR body. → kit ADR 0009, D1. |
-| `pr-bug-test.yml` | any PR, including on `edited` | One gate: a PR closing a `bug` issue changes a file under `tests/`, or its body has a line `No reproduction: <why>`. |
+| `pr-bug-test.yml` | any PR, including on `edited` | One gate: a PR closing a `bug` issue changes a test file — one under a `tests/`, `test/` or `__tests__/` directory, or named `test_*.py`, `*_test.*`, `*.test.*` or `*.spec.*` — or its body has a line `No reproduction: <why>`. |
 | `close-finished-parent.yml` | an issue closed | Closes its parent, and that parent's, once every sub-issue is closed. |
 
 - **Grant permissions in the caller.** A called workflow can only lower them, so the

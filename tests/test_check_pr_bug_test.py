@@ -44,11 +44,44 @@ def test_a_bug_fix_with_no_test_change_fails(capsys: pytest.CaptureFixture[str])
     assert run(pull(["scripts/x.py"], [21]), {21: ["bug"]}) == 1
     captured = capsys.readouterr()
     assert "1 labelled bug" in captured.out
-    assert "fixes bug #21 and changes no file under tests/" in captured.err
+    assert "fixes bug #21 and changes no test file" in captured.err
+    assert "tests/, test/, __tests__/" in captured.err
 
 
 def test_a_bug_fix_with_a_test_passes() -> None:
     assert run(pull(["scripts/x.py", "tests/test_x.py"], [21]), {21: ["bug"]}) == 0
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "src/lib/clock.test.ts",
+        "app/components/Alarm.spec.tsx",
+        "src/__tests__/clock.ts",
+        "packages/core/test/clock.js",
+        "pkg/clock/clock_test.go",
+        "src/clock/test_clock.py",
+        "lib/clock_test.py",
+    ],
+)
+def test_a_bug_fix_whose_test_sits_beside_the_code_passes(path: str) -> None:
+    assert run(pull(["src/lib/clock.ts", path], [21]), {21: ["bug"]}) == 0
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "scripts/testing.py",
+        "src/contest/clock.ts",
+        "tests.md",
+        "src/attest.py",
+        "docs/test_plan.md",
+        "src/latest.test",
+        "src/test_clock.ts",
+    ],
+)
+def test_a_file_only_resembling_a_test_does_not_count(path: str) -> None:
+    assert run(pull(["src/lib/clock.ts", path], [21]), {21: ["bug"]}) == 1
 
 
 @pytest.mark.parametrize(
@@ -85,8 +118,12 @@ def test_a_pr_closing_nothing_passes(capsys: pytest.CaptureFixture[str]) -> None
     assert "closes 0 issue(s)" in capsys.readouterr().out
 
 
-def test_a_file_named_like_tests_elsewhere_is_not_a_test() -> None:
-    assert run(pull(["scripts/tests/x.py", "docs/tests.md"], [21]), {21: ["bug"]}) == 1
+def test_a_tests_directory_at_any_depth_holds_tests() -> None:
+    assert run(pull(["scripts/x.py", "packages/core/tests/x.py"], [21]), {21: ["bug"]}) == 0
+
+
+def test_a_file_named_like_a_tests_directory_is_not_a_test() -> None:
+    assert run(pull(["scripts/x.py", "docs/tests.md", "tests"], [21]), {21: ["bug"]}) == 1
 
 
 def test_every_bug_is_named(capsys: pytest.CaptureFixture[str]) -> None:
