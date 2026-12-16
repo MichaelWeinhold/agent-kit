@@ -146,7 +146,7 @@ Filed as sub-issues of issue 5:
    all merged (D1, D3, D4, D9).
 2. `scripts/check_adrs.py`, its tests and the index it writes, in the local checks and
    `checks.yml` (issue 8; D1, D5, D6, D7, D8).
-3. The gate, and `Parked` in `writing-an-adr` (issue 10; D5, D8).
+3. The gate, and `Parked` in `writing-an-adr` (issue 10); ADR 0012 decided (issue 88).
 
 ## Sources
 
