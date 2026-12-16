@@ -20,8 +20,7 @@ trusts as in force, accepting that a deleted part's reasoning lives only in git 
   Google Cloud; UK GDS alone asks for updates); a fixed status, the options weighed, a
   re-evaluation trigger, a confirmation; an index and an `AGENTS.md` entry (Netflix).
 - **The operator changes an ADR only by calling a part outdated**, which is then deleted,
-  never marked superseded (issues 9 and 52); undecided ADRs merge as ideas for later, as
-  ADRs 0003 and 0012 did (read 2026-12-16).
+  never marked superseded (issues 9, 52); an undecided one merges parked (issue 87).
 - **Agents follow what is loaded, stale or not**: a loaded rule beat code examples 117/120
   to 0/120 (Zhu et al.); a stale instruction file beat the code in 90% of cases (Xu, Wu).
 - **Agents follow a direct, positive sentence best**: "Add …" 72% against "Never …" 17%
@@ -71,12 +70,11 @@ back to `Proposed`, deletes the part and leaves its number unused; a replacement
 only when the operator names one. Nothing is marked superseded: a marked part is still
 loaded and followed. How it works now lives in `README.md` and instruction files.
 
-### D5 — Status is `Proposed`, `Accepted` or `Rejected`, set by the operator's commit
+### D5 — The operator's commit sets the status: `Accepted`, `Rejected` or `Parked`
 
-An ADR is written `Proposed` on its pull request, and the operator decides by a commit
-there that sets `Status` and `Date`; a rejected ADR merges too, so its reasoning stays. An
-undecided ADR merges only under the operator's `adr-parked` label, as an idea for later.
-Only `Accepted` is in force.
+An ADR is written `Proposed`, and the operator decides it by a commit on its pull request
+that sets `Status` and `Date`. A rejected ADR merges, so its reasoning stays, and a parked
+one as an idea for later. Only `Accepted` is in force; `Proposed` never reaches `main`.
 
 ### D6 — An ADR fits in 150 lines
 
@@ -92,8 +90,7 @@ title, status. The check fails while the file differs; `AGENTS.md` sends agents 
 
 `scripts/check_adrs.py` runs in the local checks and the `check` job, on the file name,
 header, status, Y-statement, part order, ceiling and index. A required pull-request gate
-is red while an ADR the pull request adds or changes reads `Proposed`, unless it carries
-`adr-parked`, so an undecided ADR never merges by accident, on green alone included.
+is red while an ADR in its diff reads `Proposed`, so none merges undecided by accident.
 
 ### D9 — A rule an agent must follow is in an instruction file; the ADR holds why
 
@@ -121,6 +118,10 @@ description loads at startup: copy the template, fill it by D1 to D6, run the ch
 | A confidence field (Microsoft, Fowler) | *Reopens if* already says when to look again | the operator accepts a decision as a guess |
 | The style as a path rule on `docs/adr/**` | it loads once an ADR is read, and an agent creating one may read none | the client loads path rules for a file being written |
 | "AI usage notes" (Netflix) | D9 puts the directive where the harness loads it | agents act on an ADR's wording over the rule that cites it |
+| A label that lets an undecided ADR merge (`adr-parked`) | the ADR merges reading `Proposed`, like one still under review, and the label stays on a closed pull request | the gate needs a signal the file cannot carry |
+| A folder for parked ADRs | it repeats the status and can disagree with it, a decided ADR moves and its links break, and a rejected ADR on `main` misleads the same way | agents take a parked ADR as in force although its status says otherwise |
+| A mechanism that stops an agent setting a status: a hook on the edit, or an agent identity of its own the gate tells apart | the operator would edit every status by hand, or set up a second identity, against an agent that has never set one | an agent sets a status the operator did not decide |
+| A rejected ADR's pull request closed unmerged | its reasoning and *Reopens if* leave `main`, and an agent proposes it again blind | rejected ADRs crowd the index |
 
 ## Consequences
 
@@ -128,8 +129,7 @@ description loads at startup: copy the template, fill it by D1 to D6, run the ch
 - **Good:** every part on `main` is in force, or its ADR's status says it is not.
 - **Bad:** a deleted part's reasoning is in git history alone, and an ADR pull request
   stays red until the operator decides or parks it.
-- **Bad:** an agent can set the label with the operator's token; the gate stops an
-  accident, not an agent set on merging.
+- **Bad:** the gate stops an accident, not an agent that writes a status itself.
 - **Bad:** a Y-statement takes work; one that will not come out marks an unclear decision.
 
 ## Confirmation
@@ -146,7 +146,7 @@ Filed as sub-issues of issue 5:
    all merged (D1, D3, D4, D9).
 2. `scripts/check_adrs.py`, its tests and the index it writes, in the local checks and
    `checks.yml` (issue 8; D1, D5, D6, D7, D8).
-3. The gate and its `adr-parked` label, named in `writing-an-adr` (issue 10; D5, D8).
+3. The gate, and `Parked` in `writing-an-adr` (issue 10; D5, D8).
 
 ## Sources
 
