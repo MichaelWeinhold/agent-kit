@@ -72,9 +72,9 @@ These are mechanisms, and hold whether or not a procedure is read:
 - `.claude/hooks/git_commit_guard.py` refuses a commit on `main`, a branch named none of
   `<type>/` for a Conventional Commits type, or a branch this session did not switch to;
   a message with a body; a malformed prefix; and any AI author, co-author or session
-  trailer.
+  trailer. → kit ADR 0016, D1.
 - `.claude/hooks/edit_guard.py` refuses an edit in a checkout of this repository on a
-  branch the commit guard would refuse a commit on.
+  branch the commit guard would refuse a commit on. → kit ADR 0016, D3.
 - `.claude/hooks/pre_push_checks.py` refuses a `git push` until
   `scripts/run_checks.py` passes, which runs the `## Tooling` block in `CLAUDE.md`.
 - `.claude/hooks/format_python.py` runs `ruff format` on a `.py` file after each edit in
