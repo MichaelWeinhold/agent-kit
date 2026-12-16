@@ -1,7 +1,7 @@
 # 17. A Python suite runs in random order, and a red is replayed by its seed
 
-- **Status:** Proposed
-- **Date:** 2026-12-15
+- **Status:** Accepted
+- **Date:** 2026-12-16
 
 In the context of tests that agents add to a repository every week, facing a test that
 passes only because another one ran before it and left state behind, we decided for every

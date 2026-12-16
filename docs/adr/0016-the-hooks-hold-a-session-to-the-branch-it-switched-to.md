@@ -1,7 +1,7 @@
 # 16. The hooks hold a session to the branch it switched to
 
-- **Status:** Proposed
-- **Date:** 2026-12-15
+- **Status:** Accepted
+- **Date:** 2026-12-16
 
 In the context of agent sessions that share a clone and can each move a working tree's
 `HEAD`, facing a commit that lands on a branch a peer switched to and an edit made on
