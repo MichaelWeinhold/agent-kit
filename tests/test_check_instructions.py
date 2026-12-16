@@ -622,20 +622,14 @@ def test_a_file_one_line_over_the_ceiling_fails_naming_the_moves(
         f"docs/manual-steps/host.md is {MANUAL_STEPS_FILE_CEILING + 1} lines and the ceiling "
         f"is {MANUAL_STEPS_FILE_CEILING}"
     ) in captured.err
-    for move in ("history file", "README.md", "a file of its own"):
+    for move in ("issue or pull request", "README.md", "a file of its own"):
         assert move in captured.err
+    assert "history" not in captured.err
     assert "shorten" not in captured.err
 
 
 def write_table(root: Path, table: str) -> None:
     (root / "pyproject.toml").write_text(f"[tool.agent-kit]\n{table}\n", encoding="utf-8")
-
-
-def test_the_ceiling_names_the_history_directory_the_table_gives(tmp_path: Path) -> None:
-    root = instruction_tree(tmp_path)
-    write_table(root, 'history = "docs/pi-history/"')
-    write_manual_steps(root, "host.md", "x\n" * (MANUAL_STEPS_FILE_CEILING + 1))
-    assert "Move the record into its file in docs/pi-history/, " in problems(root)[0]
 
 
 KIT_TABLE = (

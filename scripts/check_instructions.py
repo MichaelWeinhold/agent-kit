@@ -7,7 +7,7 @@ import sys
 from pathlib import Path, PurePosixPath
 
 from agent_kit import LOCK, MANIFEST, ProblemError, payload, read_lock
-from kit_settings import PROJECT, TABLE, Settings, SettingsError, settings
+from kit_settings import PROJECT, TABLE, SettingsError, settings
 
 LIMIT = 200
 COMBINED_LIMIT = 300
@@ -349,18 +349,6 @@ def width_problems(root: Path) -> list[str]:
     return found
 
 
-def kit_settings(root: Path) -> Settings:
-    try:
-        return settings(root)
-    except SettingsError:
-        return Settings()
-
-
-def history(root: Path) -> str:
-    directory = kit_settings(root).history
-    return "the subsystem's history file" if directory is None else f"its file in {directory}"
-
-
 def manual_steps_problems(root: Path) -> list[str]:
     found: list[str] = []
     index = root / MANUAL_STEPS
@@ -372,7 +360,7 @@ def manual_steps_problems(root: Path) -> list[str]:
         )
     found += [
         f"{path.relative_to(root).as_posix()} is {count} lines and the ceiling is "
-        f"{MANUAL_STEPS_FILE_CEILING}. Move the record into {history(root)}, "
+        f"{MANUAL_STEPS_FILE_CEILING}. Move a run's output into its issue or pull request, "
         "rationale for a tracked file into a README.md beside it, "
         "or a second subsystem into a file of its own. → kit ADR 0010, D3."
         for path in manual_steps_files(root)

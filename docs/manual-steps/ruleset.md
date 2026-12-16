@@ -9,7 +9,8 @@ again whenever its `required-checks` in `[tool.agent-kit]` changes.
 → kit ADR 0013, D1; kit ADR 0010.
 
 Run each block from a clone of the repository whose ruleset is changed, on the branch that
-holds its `[tool.agent-kit]` table. Record what each check printed in `ruleset-history.md`.
+holds its `[tool.agent-kit]` table. Record what each check printed in that branch's pull
+request.
 
 ## 1. Find the ruleset on `main`
 

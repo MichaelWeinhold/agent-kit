@@ -36,7 +36,6 @@ make the change in the kit, and take it with the next sync. → kit ADR 0002, D3
 
 | Key | What it is | Default |
 |---|---|---|
-| `history` | the directory a manual-steps file's records move to | none |
 | `manifests` | the manifests the dependency gate reads: `pyproject.toml`, `package.json`, `Cargo.toml` | `["pyproject.toml"]` |
 | `required-checks` | the checks the branch ruleset requires; each `checks / <job>` is a job in `checks.yml` | the kit's five, below |
 
