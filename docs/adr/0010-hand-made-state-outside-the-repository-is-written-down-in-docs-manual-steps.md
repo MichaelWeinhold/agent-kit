@@ -1,6 +1,6 @@
 # 10. Hand-made state outside the repository is written down in `docs/manual-steps/`
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-16
 
 In the context of settings made by hand outside the repository, facing state that only
