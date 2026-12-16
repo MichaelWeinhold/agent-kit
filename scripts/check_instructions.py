@@ -360,8 +360,8 @@ def manual_steps_problems(root: Path) -> list[str]:
         )
     found += [
         f"{path.relative_to(root).as_posix()} is {count} lines and the ceiling is "
-        f"{MANUAL_STEPS_FILE_CEILING}. Move a run's output into its issue or pull request, "
-        "rationale for a tracked file into a README.md beside it, "
+        f"{MANUAL_STEPS_FILE_CEILING}. Drop a run's output or move it into its issue or "
+        "pull request, rationale for a tracked file into a README.md beside it, "
         "or a second subsystem into a file of its own. → kit ADR 0010, D3."
         for path in manual_steps_files(root)
         if (count := line_count(path)) > MANUAL_STEPS_FILE_CEILING

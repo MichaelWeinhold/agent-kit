@@ -6,10 +6,10 @@
 In the context of settings made by hand outside the repository, facing state that only
 one person's memory can rebuild, we decided for one file per subsystem in
 `docs/manual-steps/` with its commands, checks and undo, and an index, under ceilings a
-script holds, with what a run printed in the issue or pull request it ran for, and against
-configuration as code, a free-form page and a history file beside each file, to achieve
-hand-made state anyone can reproduce and check, accepting a file to keep for every change
-made by hand.
+script holds, with what a run printed written down only where it changes the work, and
+against configuration as code, a free-form page and a history file beside each file, to
+achieve hand-made state anyone can reproduce and check, accepting a file to keep for every
+change made by hand.
 
 ## Context
 
@@ -33,9 +33,12 @@ remembers is lost with that memory.
 `scripts/check_instructions.py` holds the ceilings whether or not the directory exists,
 since a repository that takes the kit may have one.
 
-### D4 — What a run printed goes to the issue or pull request it ran for
+### D4 — What a run printed is written down only where it changes the work
 
-The steps stay a procedure, and a run's output stays beside the change that asked for it.
+Output that changes how the issue is handled goes in the issue, and output that changes
+what the pull request delivers goes in its body, by its template. The rest is dropped.
+
+A manual-steps file holds how its steps are done now, and git holds how they got there.
 
 ## Rejected alternatives
 
@@ -43,14 +46,14 @@ The steps stay a procedure, and a run's output stays beside the change that aske
 |---|---|---|
 | Configuration as code, such as a GitHub provider for Terraform | a provider, its state and a token for a handful of settings | the hand-made state outgrows a few files |
 | A free-form page in `README.md` or a wiki | nothing checks it, and it grows into a narrative | never |
-| A history file beside each manual-steps file | it grows without bound and turns into where the facts live | a run's output is needed where no issue or pull request exists |
+| A history file beside each manual-steps file | it grows without bound, turns into where the facts live, and repeats what git already holds | a run's output is needed where no issue or pull request exists |
 
 ## Consequences
 
 - **Good:** hand-made state can be rebuilt and checked by anyone.
 - **Bad:** every change made by hand costs a file to keep current.
-- **Bad:** a past run's output is found through its issue or pull request, not beside the
-  steps.
+- **Bad:** a past run's output is found through its issue, its pull request or git, not
+  beside the steps.
 
 ## Confirmation
 
