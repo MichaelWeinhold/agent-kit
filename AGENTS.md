@@ -66,8 +66,8 @@ These are mechanisms, and hold whether or not a procedure is read:
 
 - The branch ruleset blocks a merge until every check in `required-checks` is green on
   an up-to-date branch: at least `checks / check`, `checks / secrets`,
-  `kit / closing-references`, `kit / dependencies` and `kit / bug-test`. It permits no
-  direct push, force push or deletion on `main`.
+  `kit / closing-references`, `kit / dependencies`, `kit / bug-test` and `kit / adrs`. It
+  permits no direct push, force push or deletion on `main`.
 - `main` takes **squash or rebase** merges only.
 - `.claude/hooks/git_commit_guard.py` refuses a commit on `main`, a branch named none of
   `<type>/` for a Conventional Commits type, or a branch this session did not switch to;

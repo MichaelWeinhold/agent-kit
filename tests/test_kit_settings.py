@@ -37,6 +37,7 @@ required-checks = [
     "kit / closing-references",
     "kit / dependencies",
     "kit / bug-test",
+    "kit / adrs",
 ]
 """,
     )
