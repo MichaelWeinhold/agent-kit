@@ -1,7 +1,7 @@
 # 3. An ADR answers one question in a fixed shape and changes only on the operator's word
 
 - **Status:** Accepted
-- **Date:** 2026-12-16
+- **Date:** 2026-12-17
 - **Issue:** #5
 
 In the context of a decision log agents read more than the operator does, facing records
@@ -19,8 +19,8 @@ trusts as in force, accepting that a deleted part's reasoning lives only in git 
   append-only with supersession linked both ways (Nygard, Fowler, MADR 4, AWS, Microsoft,
   Google Cloud; UK GDS alone asks for updates); a fixed status, the options weighed, a
   re-evaluation trigger, a confirmation; an index and an `AGENTS.md` entry (Netflix).
-- **The operator changes an ADR only by calling a part outdated**, which is then deleted,
-  never marked superseded (issues 9, 52); an undecided one merges parked (issue 87).
+- **The operator decides an ADR in words** (issue 94), parks an undecided one (issue 87),
+  and deletes an outdated part, never marking it superseded (issues 9, 52).
 - **Agents follow what is loaded, stale or not**: a loaded rule beat code examples 117/120
   to 0/120 (Zhu et al.); a stale instruction file beat the code in 90% of cases (Xu, Wu).
 - **Agents follow a direct, positive sentence best**: "Add …" 72% against "Never …" 17%
@@ -70,12 +70,6 @@ back to `Proposed`, deletes the part and leaves its number unused; a replacement
 only when the operator names one. Nothing is marked superseded: a marked part is still
 loaded and followed. How it works now lives in `README.md` and instruction files.
 
-### D5 — The operator's commit sets the status: `Accepted`, `Rejected` or `Parked`
-
-An ADR is written `Proposed`, and the operator decides it by a commit on its pull request
-that sets `Status` and `Date`. A rejected ADR merges, so its reasoning stays, and a parked
-one as an idea for later. Only `Accepted` is in force; `Proposed` never reaches `main`.
-
 ### D6 — An ADR fits in 150 lines
 
 Everything above `## Sources` fits in 150 lines at 90 characters, about three pages, and
@@ -97,6 +91,12 @@ is red while an ADR in its diff reads `Proposed`, so none merges undecided by ac
 A directive lives in `AGENTS.md`, a skill or a path rule, with `→ ADR n, Dm`, and
 `## Confirmation` names that file. Writing an ADR is the `writing-an-adr` skill, whose
 description loads at startup: copy the template, fill it by D1 to D6, run the check.
+
+### D10 — The operator's word sets the status: `Accepted`, `Rejected` or `Parked`
+
+An ADR is written `Proposed`; the operator decides it in words, and the agent commits that
+`Status` and `Date`, quoting the word in the pull request. A rejected or parked ADR merges
+too, so its reasoning stays. Only `Accepted` is in force; `Proposed` never reaches `main`.
 
 ## Rejected alternatives
 
@@ -120,7 +120,7 @@ description loads at startup: copy the template, fill it by D1 to D6, run the ch
 | "AI usage notes" (Netflix) | D9 puts the directive where the harness loads it | agents act on an ADR's wording over the rule that cites it |
 | A label that lets an undecided ADR merge (`adr-parked`) | the ADR merges reading `Proposed`, like one still under review, and the label stays on a closed pull request | the gate needs a signal the file cannot carry |
 | A folder for parked ADRs | it repeats the status and can disagree with it, a decided ADR moves and its links break, and a rejected ADR on `main` misleads the same way | agents take a parked ADR as in force although its status says otherwise |
-| A mechanism that stops an agent setting a status: a hook on the edit, or an agent identity of its own the gate tells apart | the operator would edit every status by hand, or set up a second identity, against an agent that has never set one | an agent sets a status the operator did not decide |
+| Only the operator sets a status: by a commit of their own, a hook that refuses the agent's edit, or an agent identity of its own the gate tells apart | every ADR waits for the operator to edit a file, or for a second identity, for a decision already given in words | an agent sets a status the operator did not decide |
 | A rejected ADR's pull request closed unmerged | its reasoning and *Reopens if* leave `main`, and an agent proposes it again blind | rejected ADRs crowd the index |
 
 ## Consequences
@@ -135,7 +135,7 @@ description loads at startup: copy the template, fill it by D1 to D6, run the ch
 ## Confirmation
 
 - D1, D6, D7: `scripts/check_adrs.py`, in the `## Tooling` block and the `check` job.
-- D5, D8: the pull-request gate, required by the ruleset, and `writing-an-adr`.
+- D8, D10: the pull-request gate, required by the ruleset, and `writing-an-adr`.
 - D2, D3, D4, D9: `writing-an-adr`, and `AGENTS.md`, *Where a new rule goes*.
 
 ## Follow-ups
@@ -145,7 +145,7 @@ Filed as sub-issues of issue 5:
 1. The template (issue 9) and `writing-an-adr` (issue 12), tested on ADR 0001 (issue 13);
    all merged (D1, D3, D4, D9).
 2. `scripts/check_adrs.py`, its tests and the index it writes, in the local checks and
-   `checks.yml` (issue 8; D1, D5, D6, D7, D8).
+   `checks.yml` (issue 8; D1, D6, D7, D8, D10).
 3. The gate, and `Parked` in `writing-an-adr` (issue 10); ADR 0012 decided (issue 88).
 
 ## Sources
