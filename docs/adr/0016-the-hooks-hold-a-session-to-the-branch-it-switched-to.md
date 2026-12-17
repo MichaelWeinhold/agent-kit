@@ -37,9 +37,9 @@ the session reads can see.
 
 ### D2 — The record is a file in the clone's common git directory, and deleting it is the override
 
-It is `branch-intent/<session>.txt` there, shared by every worktree of the clone, gone with
-the clone, and pruned after 14 days. A legitimate override deletes one file, so nobody
-edits the hook to get past it.
+It is `branch-intent/<session>.txt` there, shared by every worktree of the clone, gone
+with the clone, and pruned after 14 days. A legitimate override deletes one file, so
+nobody edits the hook to get past it.
 
 ### D3 — The edit guard refuses an edit on `main` or on a branch not named `<type>/<shortname>`
 

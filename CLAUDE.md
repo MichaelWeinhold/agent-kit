@@ -43,6 +43,7 @@ uv run mypy scripts tests .claude/hooks
 uv run pytest
 uv run python scripts/check_instructions.py
 uv run python scripts/agent_kit.py check
+uv run python scripts/check_adrs.py
 ```
 
 ## Code style

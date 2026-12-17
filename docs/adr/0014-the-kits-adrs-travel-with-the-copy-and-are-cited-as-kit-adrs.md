@@ -72,8 +72,8 @@ Filed as sub-issues of issue 1 once this ADR is accepted:
 
 1. Shipped files cite `kit ADR <n>, D<m>`, and `check_instructions.py` holds it (D2).
 2. `agent-kit.toml` lists `docs/adr/`, landing as `docs/agent-kit/adr/` (D1).
-3. The base's process ADRs still missing here are ported, product-free, and the base deletes
-   the parts they decide (D4).
+3. The base's process ADRs still missing here are ported, product-free, and the base
+   deletes the parts they decide (D4).
 
 ## Sources
 

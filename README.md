@@ -22,6 +22,7 @@ repositories take it is being decided in [issue 1](../../issues/1).
 | `scripts/check_instructions.py` | sizes, widths, frontmatter, settings, and the local-checks / CI parity |
 | `scripts/check_pr_closes.py` | a PR closes only its own issue, and never a research issue |
 | `scripts/check_dependencies.py` | a PR that adds a package explains it |
+| `scripts/check_adrs.py` | each ADR's shape and size, and the index `docs/adr/README.md` it writes |
 | `scripts/check_issue_umbrellas.py` | research issues, their children, and ☂️ |
 | `scripts/next_issue.py` | parallel sessions claim issues without colliding |
 | `.github/workflows/` | `checks.yml` and its entry points; four reusable workflows, the three PR gates and the parent closer, each with its `kit-` caller |
