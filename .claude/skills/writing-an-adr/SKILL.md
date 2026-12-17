@@ -56,7 +56,8 @@ Commit and open the pull request by `feature-lifecycle`, with the ADR at
 2. Quote the operator's word, verbatim and dated, in the pull request's description.
 
 Merge an ADR's pull request only after that commit, or after the operator says to merge
-it `Proposed`.
+it `Proposed`. **Merge a rejected ADR's pull request too**, so its reasoning reaches
+`main`.
 
 ## Changing an ADR
 
