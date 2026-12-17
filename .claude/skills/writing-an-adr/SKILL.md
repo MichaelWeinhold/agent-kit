@@ -48,16 +48,16 @@ rule goes*.
 Commit and open the pull request by `feature-lifecycle`, with the ADR at
 `Status: Proposed`. A research ADR's pull request answers its issue and never closes it.
 
-**The operator decides on the pull request or in the session, in words**: `Accepted` or
-`Rejected`. On that word, and only then:
+**The operator decides on the pull request or in the session, in words**: `Accepted`,
+`Rejected` or `Parked`. On that word, and only then:
 
 1. Set `Status` to the word's status and `Date` to that day, in one commit by
    `feature-lifecycle`.
 2. Quote the operator's word, verbatim and dated, in the pull request's description.
 
-Merge an ADR's pull request only after that commit, or after the operator says to merge
-it `Proposed`. **Merge a rejected ADR's pull request too**, so its reasoning reaches
-`main`.
+Merge an ADR's pull request only after that commit; the required `kit / adrs` check is
+red while an ADR it changes reads `Proposed`. **Merge a rejected or parked ADR's pull
+request too**, so its reasoning reaches `main`.
 
 ## Changing an ADR
 
