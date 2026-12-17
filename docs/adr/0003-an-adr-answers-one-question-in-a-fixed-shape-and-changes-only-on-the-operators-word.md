@@ -1,6 +1,6 @@
 # 3. An ADR answers one question in a fixed shape and changes only on the operator's word
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-17
 - **Issue:** #5
 
