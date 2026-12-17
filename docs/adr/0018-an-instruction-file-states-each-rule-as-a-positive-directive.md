@@ -1,7 +1,7 @@
 # 18. An instruction file states each rule as a positive directive
 
-- **Status:** Proposed
-- **Date:** 2026-12-16
+- **Status:** Accepted
+- **Date:** 2026-12-17
 - **Issue:** #7
 
 In the context of instruction files whose rules agents follow by reading alone, facing
