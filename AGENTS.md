@@ -43,7 +43,8 @@ make the change in the kit, and take it with the next sync. → kit ADR 0002, D3
 
 **Read `docs/adr/` for any decision you are about to revisit.** It records what
 was rejected and the condition that would reopen it. A `kit ADR <n>` is in
-`docs/agent-kit/adr/`, or in `docs/adr/` in the kit itself. → kit ADR 0014, D1.
+`docs/agent-kit/adr/`, or in `docs/adr/` in the kit itself; that folder's `README.md`
+lists each with its status. → kit ADR 0014, D1; kit ADR 0003, D7.
 
 **Only an `Accepted` ADR is in force.** Read a `Proposed` one as background, never as a
 decision to follow.
