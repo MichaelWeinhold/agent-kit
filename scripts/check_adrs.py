@@ -135,7 +135,7 @@ def value_problem(name: str, entry: Field) -> str | None:
     if VALUES[entry.key].match(entry.value) is None:
         return (
             f"{name}:{entry.line} has {entry.key} {entry.value!r}, which is not of the form "
-            f"{VALUES[entry.key].pattern}. → ADR 0003, D1 and D5."
+            f"{VALUES[entry.key].pattern}. → ADR 0003, D1 and D10."
         )
     if entry.key == "Date":
         try:

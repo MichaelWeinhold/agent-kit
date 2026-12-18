@@ -8,7 +8,6 @@
 repository = "MichaelWeinhold/agent-kit"
 callers = [
     ".github/workflows/kit-close-finished-parent.yml",
-    ".github/workflows/kit-pr-adrs.yml",
     ".github/workflows/kit-pr-bug-test.yml",
     ".github/workflows/kit-pr-closes.yml",
     ".github/workflows/kit-pr-dependencies.yml",
@@ -40,7 +39,6 @@ callers = [
 "scripts/check_dependencies.py" = "scripts/check_dependencies.py"
 "scripts/check_instructions.py" = "scripts/check_instructions.py"
 "scripts/check_issue_umbrellas.py" = "scripts/check_issue_umbrellas.py"
-"scripts/check_pr_adrs.py" = "scripts/check_pr_adrs.py"
 "scripts/check_pr_bug_test.py" = "scripts/check_pr_bug_test.py"
 "scripts/check_pr_closes.py" = "scripts/check_pr_closes.py"
 "scripts/close_finished_parent.py" = "scripts/close_finished_parent.py"

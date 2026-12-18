@@ -634,7 +634,7 @@ def write_table(root: Path, table: str) -> None:
 
 KIT_TABLE = (
     'required-checks = ["checks / check", "checks / secrets", "checks / image", '
-    '"kit / closing-references", "kit / dependencies", "kit / bug-test", "kit / adrs"]'
+    '"kit / closing-references", "kit / dependencies", "kit / bug-test"]'
 )
 
 

@@ -40,7 +40,7 @@ the same commit.** `checks.yml` and its two entry points stay each repository's 
 
 ## The kit's reusable workflows and their callers
 
-Five workflows are shared: `workflow_call` here, each called by a `kit-<name>.yml` of a
+Four workflows are shared: `workflow_call` here, each called by a `kit-<name>.yml` of a
 few lines that holds its trigger, `concurrency` and permissions. A taking repository gets
 the same callers, pinned to the kit's commit. → kit ADR 0013, D1.
 
@@ -49,7 +49,6 @@ the same callers, pinned to the kit's commit. → kit ADR 0013, D1.
 | `pr-closes.yml` | any PR, including on `edited` | One gate on the PR's closing references. |
 | `pr-dependencies.yml` | any PR, including on `edited` | One gate: each package new in a manifest `manifests` in `[tool.agent-kit]` names has its `## Dependency:` section in the PR body. → kit ADR 0009, D1. |
 | `pr-bug-test.yml` | any PR, including on `edited` | One gate: a PR closing a `bug` issue changes a test file — one under a `tests/`, `test/` or `__tests__/` directory, or named `test_*.py`, `*_test.*`, `*.test.*` or `*.spec.*` — or its body has a line `No reproduction: <why>`. |
-| `pr-adrs.yml` | any PR, on a push | One gate: no ADR the PR adds or changes in `docs/adr/` or `docs/agent-kit/adr/` reads `Status: Proposed`. → kit ADR 0003, D8. |
 | `close-finished-parent.yml` | an issue closed | Closes its parent, and that parent's, once every sub-issue is closed. |
 
 - **Grant permissions in the caller.** A called workflow can only lower them, so the
@@ -65,10 +64,9 @@ Two kinds of check stay out of the `check` job:
 
 - **A check that needs the network or a credential.** `scripts/check_issue_umbrellas.py`
   runs on demand. → kit ADR 0005, D3.
-- **A gate that reads the pull request itself.** `pr-closes.yml`, `pr-dependencies.yml`,
-  `pr-bug-test.yml` and `pr-adrs.yml` keep their own file, and their callers their own
-  trigger and `concurrency` group: `checks.yml` also runs where no PR exists.
-  → kit ADR 0005, D2.
+- **A gate that reads the pull request itself.** `pr-closes.yml`, `pr-dependencies.yml`
+  and `pr-bug-test.yml` keep their own file, and their callers their own trigger and
+  `concurrency` group: `checks.yml` also runs where no PR body exists. → kit ADR 0005, D2.
 
 ## Releases
 
