@@ -58,6 +58,9 @@ CHECKS_PREFIX = "checks / "
 RUN_STEP = re.compile(r"^\s+run:[ \t]*(\S.*?)\s*$", re.MULTILINE)
 OPEN_BOX = re.compile(r"^\s*- \[ \]", re.MULTILINE)
 BARE_CITATION = re.compile(r"(?<!kit )\bADRs? (\d{4})\b")
+BOLD = re.compile(r"\*\*(?=\S)((?:(?!\n[ \t]*\n).)+?)(?<=\S)\*\*", re.DOTALL)
+INLINE_CODE = re.compile(r"`[^`\n]*`")
+PROHIBITION = re.compile(r"(never|no|do not|don['\u2019]t)\b", re.IGNORECASE)
 EVALS = "evals"
 KIT_ADRS = PurePosixPath("docs/agent-kit/adr")
 
@@ -349,6 +352,53 @@ def width_problems(root: Path) -> list[str]:
     return found
 
 
+def wording_files(root: Path) -> list[Path]:
+    skills = root / SKILLS
+    found = (
+        sorted(
+            path
+            for path in skills.rglob("*.md")
+            if path.name != "SKILL.md" and EVALS not in path.relative_to(skills).parts
+        )
+        if skills.is_dir()
+        else []
+    )
+    hidden = ignored(root, found)
+    return instruction_files(root) + [path for path in found if path not in hidden]
+
+
+def readable_prose(text: str) -> str:
+    start = body_start(text)
+    kept = [""] * text[:start].count("\n")
+    fenced = False
+    for line in text[start:].splitlines():
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+            kept.append("")
+        elif fenced:
+            kept.append("")
+        else:
+            kept.append(INLINE_CODE.sub(lambda code: "x" * len(code.group()), line))
+    return "\n".join(kept)
+
+
+def wording_problems(root: Path) -> list[str]:
+    found: list[str] = []
+    for path in wording_files(root):
+        name = path.relative_to(root).as_posix()
+        prose = readable_prose(path.read_text(encoding="utf-8"))
+        for span in BOLD.finditer(prose):
+            opener = PROHIBITION.match(span.group(1))
+            if opener is None:
+                continue
+            number = prose.count("\n", 0, span.start()) + 1
+            found.append(
+                f"{name}:{number} opens a bold rule with '{opener.group(1)}'. Open it with "
+                "what to do, and name what it forbids after it. → kit ADR 0018, D1 and D5."
+            )
+    return found
+
+
 def manual_steps_problems(root: Path) -> list[str]:
     found: list[str] = []
     index = root / MANUAL_STEPS
@@ -591,6 +641,7 @@ def problems(root: Path) -> list[str]:
         + combined_problems(root)
         + on_demand_problems(root)
         + width_problems(root)
+        + wording_problems(root)
         + manual_steps_problems(root)
         + import_problems(root)
         + numbering_problems(root)
