@@ -19,7 +19,7 @@ repositories take it is being decided in [issue 1](../../issues/1).
 | `.claude/rules/` | how instruction text is written; the pipeline; the tests |
 | `.claude/hooks/git_commit_guard.py` | refuses a commit on `main`, on a stray branch, with a body or with an AI trailer |
 | `agent-kit.toml`, `scripts/agent_kit.py` | what a taking repository receives; `sync` writes it at a tag with a lock, `check` fails on drift |
-| `scripts/check_instructions.py` | sizes, widths, frontmatter, settings, and the local-checks / CI parity |
+| `scripts/check_instructions.py` | sizes, widths, bold rules that open with a prohibition, frontmatter, settings, and the local-checks / CI parity |
 | `scripts/check_pr_closes.py` | a PR closes only its own issue, and never a research issue |
 | `scripts/check_dependencies.py` | a PR that adds a package explains it |
 | `scripts/check_adrs.py` | each ADR's shape and size, and the index `docs/adr/README.md` it writes |
