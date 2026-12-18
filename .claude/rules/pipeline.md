@@ -9,8 +9,8 @@ The `check` job in `checks.yml` runs exactly the `## Tooling` block of `CLAUDE.m
 that order, after its `uv sync --locked`. `scripts/check_instructions.py` compares the two
 lists for **equality**, so add a flag on both sides or neither. → kit ADR 0005, D1.
 
-**Never skip a check, mark it `continue-on-error`, or make it conditional on the changed
-paths.**
+**Run every check on every pull request, and let each one fail it** — never skipped,
+marked `continue-on-error`, or conditional on the changed paths.
 
 ## What the job stands on is pinned
 
@@ -21,8 +21,8 @@ paths.**
 - **`uv sync --locked`, never a bare `uv sync`**, so a missing relock reddens a pull
   request.
 
-The `secrets` job pipes `git ls-files` through `git check-ignore`. **Never give it a list
-of its own**; `.gitignore` is the single statement of what must never be tracked.
+The `secrets` job pipes `git ls-files` through `git check-ignore`. **Let `.gitignore`
+alone say what must never be tracked**, never a list of the job's own.
 
 ## One file, its entry points
 
@@ -32,7 +32,7 @@ call rather than copy. Every repository has at least these two:
 | Workflow | Trigger | What it does |
 |---|---|---|
 | `pr.yml` | PR into `main` | The checks. This is the green light on a PR. |
-| `main.yml` | push to `main` | The checks. **Never publishes anything.** |
+| `main.yml` | push to `main` | The checks. **It publishes nothing.** |
 
 **Adding a check means editing `checks.yml` and the `## Tooling` block in `CLAUDE.md`, in
 the same commit.** `checks.yml` and its two entry points stay each repository's own.
@@ -80,8 +80,8 @@ own pipeline. → kit ADR 0015.
 
 ## Adding a check that touches history
 
-**Never add a check that grades commits already on `main`.** A check scoped to the
-commits in a PR is fine.
+**Scope a check that grades commits to the ones in the pull request**, never those
+already on `main`.
 
 A check that grades files as they are now is fine **if the change that adds it also
 brings those files into shape** — fix first, then check.

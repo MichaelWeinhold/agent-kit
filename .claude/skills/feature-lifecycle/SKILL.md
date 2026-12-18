@@ -78,7 +78,7 @@ Run the `## Tooling` block in `CLAUDE.md`, not a copy:
 uv run python scripts/run_checks.py .
 ```
 
-**Never let CI be the first place the checks run.** `.claude/hooks/pre_push_checks.py`
+**Run the checks locally before CI runs them.** `.claude/hooks/pre_push_checks.py`
 runs the same command before every `git push` and refuses the push when it fails: fix the
 check, never the hook.
 

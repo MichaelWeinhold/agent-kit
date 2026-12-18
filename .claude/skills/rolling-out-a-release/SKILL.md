@@ -100,7 +100,8 @@ Work one repository at a time, from its own clone. Its own `AGENTS.md` and
    gh pr create --title "chore(#<issue>): take agent-kit <tag>" --body-file <body>
    ```
 
-8. **Wait for its pipeline, then hand it to the operator.** **Never merge it.** That
+8. **Wait for its pipeline, then hand it to the operator to merge**, never merging it
+   yourself. That
    repository's pipeline and the operator judge the update. → ADR 0015, D3.
 
    ```bash
