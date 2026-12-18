@@ -28,8 +28,8 @@ writes for itself is folded in or deleted, never left as a truth nobody sees.
 
 ## Shipped files
 
-**Never edit a file `agent-kit.lock` lists.** `scripts/agent_kit.py check` fails on it:
-make the change in the kit, and take it with the next sync. → kit ADR 0002, D3.
+**Change a file `agent-kit.lock` lists in the kit, never here**, and take it with the
+next sync; `scripts/agent_kit.py check` fails on an edit here. → kit ADR 0002, D3.
 
 **Give a shipped script a fact of this repository in `[tool.agent-kit]`** in
 `pyproject.toml`; a key left out takes its default. → kit ADR 0002, D1.
@@ -85,18 +85,19 @@ These are mechanisms, and hold whether or not a procedure is read:
 on `main`. → kit ADR 0007, D1.
 
 **Run the `## Tooling` block locally before every push**; CI confirms a green result,
-never discovers it. **Never merge a PR whose pipeline has not finished, and never bypass
-the ruleset.** **Hand a green PR to the operator and merge it only on their word**, or on
-green by itself when they said beforehand they will not look at it. → kit ADR 0001, D7.
+never discovers it. **Merge a PR only once its pipeline has finished green, and only
+through the ruleset.** **Hand a green PR to the operator and merge it only on their
+word**, or on green by itself when they said beforehand they will not look at it.
+→ kit ADR 0001, D7.
 
 **Add a package only when it is worth it.** Its PR answers kit ADR 0009, D1's six
 questions in a `## Dependency: <name>` section per package; a version bump needs none.
 
 ## Testing
 
-**Never let a test reach GitHub.** → `.claude/rules/testing.md`.
+**Keep every test off GitHub.** → `.claude/rules/testing.md`.
 
 ## Secrets
 
-**Never commit `.env` or a credential file.** `checks / secrets` fails the build if one
-is tracked.
+**Keep `.env` and every credential file untracked**; `checks / secrets` fails the build
+if one is tracked.
