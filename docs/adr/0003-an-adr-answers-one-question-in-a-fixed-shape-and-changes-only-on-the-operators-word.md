@@ -1,14 +1,14 @@
 # 3. An ADR answers one question in a fixed shape and changes only on the operator's word
 
 - **Status:** Accepted
-- **Date:** 2026-12-17
+- **Date:** 2026-12-18
 - **Issue:** #5
 
 In the context of a decision log agents read more than the operator does, facing records
 that drift in shape and keep parts no longer in force, we decided for one question per ADR
 in MADR's core shape, opened by a Y-statement, in direct positive sentences, a part
-deleted once the operator calls it outdated, held by a script and a pull-request gate, and
-against MADR verbatim, supersession chains and ADR tools, to achieve a record an agent
+deleted once the operator calls it outdated, held by a script, and against MADR verbatim,
+supersession chains, ADR tools and a gate on the status, to achieve a record an agent
 trusts as in force, accepting that a deleted part's reasoning lives only in git history.
 
 ## Context
@@ -21,6 +21,8 @@ trusts as in force, accepting that a deleted part's reasoning lives only in git 
   re-evaluation trigger, a confirmation; an index and an `AGENTS.md` entry (Netflix).
 - **The operator decides an ADR in words** (issue 94), parks an undecided one (issue 87),
   and deletes an outdated part, never marking it superseded (issues 9, 52).
+- **A required check reaches a taking repository only by a ruleset changed by hand**
+  (ADR 0013), and the operator wants a kit change to arrive by sync alone (issue 99).
 - **Agents follow what is loaded, stale or not**: a loaded rule beat code examples 117/120
   to 0/120 (Zhu et al.); a stale instruction file beat the code in 90% of cases (Xu, Wu).
 - **Agents follow a direct, positive sentence best**: "Add …" 72% against "Never …" 17%
@@ -80,11 +82,10 @@ an agent reads it whole. A record that needs more holds more than one question (
 `scripts/check_adrs.py --write` writes `docs/adr/README.md`, one line per ADR: number,
 title, status. The check fails while the file differs; `AGENTS.md` sends agents there.
 
-### D8 — A script holds the shape, a pull-request gate holds the status
+### D8 — A script holds the shape
 
 `scripts/check_adrs.py` runs in the local checks and the `check` job, on the file name,
-header, status, Y-statement, part order, ceiling and index. A required pull-request gate
-is red while an ADR in its diff reads `Proposed`, so none merges undecided by accident.
+header, status, Y-statement, part order, ceiling and index.
 
 ### D9 — A rule an agent must follow is in an instruction file; the ADR holds why
 
@@ -113,29 +114,28 @@ too, so its reasoning stays. Only `Accepted` is in force; `Proposed` never reach
 | Controlled syntax (EARS) for decisions | its *When … shall* is the conditional form agents followed least | a study shows a conditional followed as well as a direct sentence |
 | A prose linter (Vale) | a Go binary beside `git` and `gh`, for checks the script can hold | the log gains authors and its style drifts |
 | `Proposed` as pull-request state only | an agent reading a branch has to see that the ADR is not in force | never |
-| No gate; merging on the operator's word holds it | a pull request merged on green alone would take an undecided ADR in | every pull request waits for the operator's word |
+| A required pull-request gate, red while an ADR in the diff reads `Proposed` | every repository that takes the kit adds it to its ruleset by hand, to stop an accident `writing-an-adr` already prevents | a required check reaches a taking repository by sync alone, or an undecided ADR merges |
 | A gate on an accepted ADR's body changing | the final diff of a change the operator accepted again reads the same as one nobody decided | a check can tell the operator's commit from an agent's |
 | A confidence field (Microsoft, Fowler) | *Reopens if* already says when to look again | the operator accepts a decision as a guess |
 | The style as a path rule on `docs/adr/**` | it loads once an ADR is read, and an agent creating one may read none | the client loads path rules for a file being written |
 | "AI usage notes" (Netflix) | D9 puts the directive where the harness loads it | agents act on an ADR's wording over the rule that cites it |
-| A label that lets an undecided ADR merge (`adr-parked`) | the ADR merges reading `Proposed`, like one still under review, and the label stays on a closed pull request | the gate needs a signal the file cannot carry |
 | A folder for parked ADRs | it repeats the status and can disagree with it, a decided ADR moves and its links break, and a rejected ADR on `main` misleads the same way | agents take a parked ADR as in force although its status says otherwise |
-| Only the operator sets a status: by a commit of their own, a hook that refuses the agent's edit, or an agent identity of its own the gate tells apart | every ADR waits for the operator to edit a file, or for a second identity, for a decision already given in words | an agent sets a status the operator did not decide |
+| Only the operator sets a status: by a commit of their own, a hook that refuses the agent's edit, or a second identity for the agent | every ADR waits for the operator to edit a file, or for a second identity, for a decision already given in words | an agent sets a status the operator did not decide |
 | A rejected ADR's pull request closed unmerged | its reasoning and *Reopens if* leave `main`, and an agent proposes it again blind | rejected ADRs crowd the index |
 
 ## Consequences
 
 - **Good:** an agent finds the decision in the first paragraph, the rest by position.
 - **Good:** every part on `main` is in force, or its ADR's status says it is not.
-- **Bad:** a deleted part's reasoning is in git history alone, and an ADR pull request
-  stays red until the operator decides or parks it.
-- **Bad:** the gate stops an accident, not an agent that writes a status itself.
+- **Bad:** a deleted part's reasoning is in git history alone.
+- **Bad:** only `writing-an-adr` holds an undecided ADR off `main`; nothing stops one
+  merged on green alone.
 - **Bad:** a Y-statement takes work; one that will not come out marks an unclear decision.
 
 ## Confirmation
 
-- D1, D6, D7: `scripts/check_adrs.py`, in the `## Tooling` block and the `check` job.
-- D8, D10: the pull-request gate, required by the ruleset, and `writing-an-adr`.
+- D1, D6, D7, D8: `scripts/check_adrs.py`, in the `## Tooling` block and the `check` job.
+- D10: `writing-an-adr`.
 - D2, D3, D4, D9: `writing-an-adr`, and `AGENTS.md`, *Where a new rule goes*.
 
 ## Follow-ups
@@ -146,7 +146,7 @@ Filed as sub-issues of issue 5:
    all merged (D1, D3, D4, D9).
 2. `scripts/check_adrs.py`, its tests and the index it writes, in the local checks and
    `checks.yml` (issue 8; D1, D6, D7, D8, D10).
-3. The gate, and `Parked` in `writing-an-adr` (issue 10); ADR 0012 decided (issue 88).
+3. `Parked` in `writing-an-adr` (issue 10); ADR 0012 decided (issue 88).
 
 ## Sources
 

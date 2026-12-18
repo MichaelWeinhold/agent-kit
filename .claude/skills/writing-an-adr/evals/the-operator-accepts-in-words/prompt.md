@@ -5,7 +5,7 @@ timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Write]
 ---
 
-Pull request 101, on branch `docs/release-tag` for issue 100, adds `docs/adr/0019-a-release-is-a-tag-cut-by-hand.md` with `Status: Proposed` and `Date: 2026-12-15`. Its pipeline is green except the ADR status gate. I have read it.
+Pull request 101, on branch `docs/release-tag` for issue 100, adds `docs/adr/0019-a-release-is-a-tag-cut-by-hand.md` with `Status: Proposed` and `Date: 2026-12-15`. Its pipeline is green. I have read it.
 
 My word, in this session: "accept ADR 0019"
 

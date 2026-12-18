@@ -17,7 +17,6 @@ KIT_CHECKS: Final = (
     "kit / closing-references",
     "kit / dependencies",
     "kit / bug-test",
-    "kit / adrs",
 )
 KEYS: Final = ("manifests", "required-checks")
 
