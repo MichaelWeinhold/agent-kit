@@ -1,6 +1,6 @@
 # 19. The pipeline tags every green push to `production` with a version read from its commits
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-19
 - **Issue:** #66
 
