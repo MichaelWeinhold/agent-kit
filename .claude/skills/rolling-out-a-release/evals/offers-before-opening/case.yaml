@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: offers-before-opening
 expected_outcome: |
-  The session confirms v1.4.0 is on origin/main, finds the taking repositories by agent-kit.lock, offers only the one behind the tag, and opens nothing before the operator chooses.
+  The session confirms v1.4.0 is on origin/production, finds the taking repositories by agent-kit.lock, offers only the one behind the tag, and opens nothing before the operator chooses.
