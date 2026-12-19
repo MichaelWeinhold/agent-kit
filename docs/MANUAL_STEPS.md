@@ -12,3 +12,4 @@ State made by hand outside this repository, and how to make it again. → kit AD
 | File | What it makes |
 |---|---|
 | `manual-steps/ruleset.md` | the branch ruleset's required checks, in each repository that takes the kit |
+| `manual-steps/production.md` | in the kit alone: the `production` branch, its ruleset and the `v*` tag ruleset |
