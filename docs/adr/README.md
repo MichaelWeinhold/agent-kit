@@ -12,7 +12,7 @@ This file is generated from the ADRs beside it. Change an ADR, then run
 | [0005](0005-the-local-checks-and-the-ci-check-job-are-one-list.md) | The local checks and the CI `check` job are one list | Accepted |
 | [0006](0006-a-research-issue-ends-in-an-accepted-adr-and-its-follow-ups-are-its-sub-issues.md) | A research issue ends in an accepted ADR, and its follow-ups are its sub-issues | Accepted |
 | [0007](0007-every-issue-is-worked-in-its-own-worktree-and-held-by-one-session.md) | Every issue is worked in its own worktree and held by one session | Accepted |
-| [0008](0008-main-takes-every-change-and-a-release-is-a-tag-on-production.md) | `main` takes every change, and a release is a tag on `production` | Proposed |
+| [0008](0008-main-takes-every-change-and-a-release-is-a-tag-on-production.md) | `main` takes every change, and a release is a tag on `production` | Accepted |
 | [0009](0009-a-package-comes-in-with-six-questions-answered-in-its-pull-request.md) | A package comes in with six questions answered in its pull request | Accepted |
 | [0010](0010-hand-made-state-outside-the-repository-is-written-down-in-docs-manual-steps.md) | Hand-made state outside the repository is written down in `docs/manual-steps/` | Accepted |
 | [0011](0011-the-clients-settings-are-asserted-value-and-type-by-a-check.md) | The client's settings are asserted, value and type, by a check | Accepted |

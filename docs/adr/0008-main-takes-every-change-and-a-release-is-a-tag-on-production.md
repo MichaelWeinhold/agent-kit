@@ -1,6 +1,6 @@
 # 8. `main` takes every change, and a release is a tag on `production`
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-19
 
 In the context of a kit that nothing deploys and other repositories pin, facing a release
