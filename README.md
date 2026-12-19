@@ -82,7 +82,7 @@ check` fails on any shipped file that was edited, removed or added to, with no n
 | `scripts/next_issue.py` | parallel sessions claim issues without colliding |
 | `scripts/tag_release.py` | reads the next version from the commits and tags `production` |
 | `.github/workflows/pr.yml`, `main.yml` | the checks on every pull request and every push to `main` |
-| `.github/workflows/production.yml` | the checks on `production`, then the release tag |
+| `.github/workflows/production.yml` | the checks on `production`, then the release tag and its GitHub Release |
 | `.github/workflows/pr-*.yml`, `close-finished-parent.yml` | the reusable gates, each called by its `kit-` caller |
 
 </details>
