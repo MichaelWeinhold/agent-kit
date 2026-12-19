@@ -70,9 +70,10 @@ Two kinds of check stay out of the `check` job:
 
 ## Releases
 
-A release of the kit is a tag on `main`, cut by hand; nothing in the pipeline publishes
-or tags. → kit ADR 0008, D1. A repository that deploys from a branch of its own states
-how in a rule of its own.
+A release of the kit is a tag on `production`, which takes `main` by a merge-commit pull
+request on the operator's word; the kit's `production.yml` then cuts the tag.
+→ kit ADR 0008, D2; kit ADR 0019. A repository that deploys from a branch of its own
+states how in a rule of its own.
 
 The operator then offers it from the kit by its `rolling-out-a-release` skill. A
 repository that takes the kit receives it as one issue and one pull request, judged by its

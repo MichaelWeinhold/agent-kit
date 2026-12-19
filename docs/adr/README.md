@@ -12,7 +12,7 @@ This file is generated from the ADRs beside it. Change an ADR, then run
 | [0005](0005-the-local-checks-and-the-ci-check-job-are-one-list.md) | The local checks and the CI `check` job are one list | Accepted |
 | [0006](0006-a-research-issue-ends-in-an-accepted-adr-and-its-follow-ups-are-its-sub-issues.md) | A research issue ends in an accepted ADR, and its follow-ups are its sub-issues | Accepted |
 | [0007](0007-every-issue-is-worked-in-its-own-worktree-and-held-by-one-session.md) | Every issue is worked in its own worktree and held by one session | Accepted |
-| [0008](0008-a-release-of-the-kit-is-a-tag-on-main-cut-by-hand.md) | A release of the kit is a tag on `main`, cut by hand | Accepted |
+| [0008](0008-main-takes-every-change-and-a-release-is-a-tag-on-production.md) | `main` takes every change, and a release is a tag on `production` | Proposed |
 | [0009](0009-a-package-comes-in-with-six-questions-answered-in-its-pull-request.md) | A package comes in with six questions answered in its pull request | Accepted |
 | [0010](0010-hand-made-state-outside-the-repository-is-written-down-in-docs-manual-steps.md) | Hand-made state outside the repository is written down in `docs/manual-steps/` | Accepted |
 | [0011](0011-the-clients-settings-are-asserted-value-and-type-by-a-check.md) | The client's settings are asserted, value and type, by a check | Accepted |
@@ -23,4 +23,4 @@ This file is generated from the ADRs beside it. Change an ADR, then run
 | [0016](0016-the-hooks-hold-a-session-to-the-branch-it-switched-to.md) | The hooks hold a session to the branch it switched to | Accepted |
 | [0017](0017-a-python-suite-runs-in-random-order-and-a-red-is-replayed-by-its-seed.md) | A Python suite runs in random order, and a red is replayed by its seed | Accepted |
 | [0018](0018-an-instruction-file-states-each-rule-as-a-positive-directive.md) | An instruction file states each rule as a positive directive | Accepted |
-| [0019](0019-the-pipeline-tags-every-green-push-to-main-with-a-version-read-from-its-commits.md) | The pipeline tags every green push to `main` with a version read from its commits | Proposed |
+| [0019](0019-the-pipeline-tags-every-green-push-to-production-with-a-version-read-from-its-commits.md) | The pipeline tags every green push to `production` with a version read from its commits | Accepted |
