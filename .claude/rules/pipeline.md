@@ -75,6 +75,10 @@ request on the operator's word; the kit's `production.yml` then cuts the tag.
 → kit ADR 0008, D2; kit ADR 0019. A repository that deploys from a branch of its own
 states how in a rule of its own.
 
+In the kit, `pr.yml` also gates a pull request into `production`, and `production.yml`
+checks each push to it. **Grant `contents: write` to its `tag` job alone**, which runs
+`scripts/tag_release.py` after the checks. → kit ADR 0019, D1–D5.
+
 The operator then offers it from the kit by its `rolling-out-a-release` skill. A
 repository that takes the kit receives it as one issue and one pull request, judged by its
 own pipeline. → kit ADR 0015.
