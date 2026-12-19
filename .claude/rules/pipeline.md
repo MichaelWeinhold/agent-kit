@@ -77,7 +77,8 @@ branch of its own, states how in a rule of its own.
 
 In the kit, `pr.yml` also gates a pull request into `production`, and `production.yml`
 checks each push to it. **Grant `contents: write` to its `tag` job alone**, which runs
-`scripts/tag_release.py` after the checks. → kit ADR 0019, D1–D5.
+`scripts/tag_release.py` after the checks and then publishes a GitHub Release for the
+tag. → kit ADR 0019, D1–D5, D8.
 
 The operator then offers it from the kit by its `rolling-out-a-release` skill. A
 repository that takes the kit receives it as one issue and one pull request, judged by its
