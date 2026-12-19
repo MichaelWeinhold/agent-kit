@@ -21,7 +21,7 @@ def test_a_repository_without_pyproject_takes_the_defaults(tmp_path: Path) -> No
 
 def test_a_pyproject_without_the_table_takes_the_defaults(tmp_path: Path) -> None:
     root = project(tmp_path, '[project]\nname = "x"\n\n[tool.ruff]\nline-length = 100\n')
-    assert settings(root) == Settings(None, ("pyproject.toml",), KIT_CHECKS)
+    assert settings(root) == Settings(("pyproject.toml",), KIT_CHECKS)
 
 
 def test_the_table_sets_each_fact(tmp_path: Path) -> None:
@@ -29,7 +29,6 @@ def test_the_table_sets_each_fact(tmp_path: Path) -> None:
         tmp_path,
         """
 [tool.agent-kit]
-history = "docs/device-history/"
 manifests = ["pyproject.toml", "Cargo.toml"]
 required-checks = [
     "checks / check",
@@ -42,7 +41,6 @@ required-checks = [
 """,
     )
     found = settings(root)
-    assert found.history == "docs/device-history/"
     assert found.manifests == ("pyproject.toml", "Cargo.toml")
     assert "checks / image" in found.required_checks
 
@@ -54,8 +52,9 @@ required-checks = [
         pytest.param('tool = "x"\n', "[tool]", id="tool not a table"),
         pytest.param('[tool]\nagent-kit = "x"\n', "must be a table", id="table not a table"),
         pytest.param("[tool.agent-kit]\nhistroy = 'x'\n", "histroy", id="unknown key"),
-        pytest.param("[tool.agent-kit]\nhistory = 3\n", "history", id="history not text"),
-        pytest.param("[tool.agent-kit]\nhistory = ''\n", "history", id="history empty"),
+        pytest.param(
+            "[tool.agent-kit]\nhistory = 'docs/history/'\n", "history", id="history refused"
+        ),
         pytest.param("[tool.agent-kit]\nmanifests = 'x'\n", "list", id="manifests not a list"),
         pytest.param("[tool.agent-kit]\nmanifests = [3]\n", "list", id="manifest not text"),
         pytest.param("[tool.agent-kit]\nmanifests = ['go.mod']\n", "go.mod", id="unread kind"),

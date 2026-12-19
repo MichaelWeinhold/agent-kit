@@ -43,6 +43,7 @@ uv run mypy scripts tests .claude/hooks
 uv run pytest
 uv run python scripts/check_instructions.py
 uv run python scripts/agent_kit.py check
+uv run python scripts/check_adrs.py
 ```
 
 ## Code style
@@ -50,7 +51,8 @@ uv run python scripts/agent_kit.py check
 - **Write raw code.** No inline comments, no docstrings, no block comments.
 - **Type strictly, with no half measures.** `mypy` runs `strict` and
   `warn_unreachable`.
-- **Never write `Any` in our own code** — ruff's `ANN401` makes it an error.
+- **Type every value in our own code concretely, never as `Any`** — ruff's `ANN401`
+  makes it an error.
 - **Take `gh` and `git` output in as `object`** and narrow it with `isinstance`; a
   payload of the wrong shape exits `2`, never a guess.
 

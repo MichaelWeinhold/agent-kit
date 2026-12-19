@@ -622,20 +622,14 @@ def test_a_file_one_line_over_the_ceiling_fails_naming_the_moves(
         f"docs/manual-steps/host.md is {MANUAL_STEPS_FILE_CEILING + 1} lines and the ceiling "
         f"is {MANUAL_STEPS_FILE_CEILING}"
     ) in captured.err
-    for move in ("history file", "README.md", "a file of its own"):
+    for move in ("issue or pull request", "README.md", "a file of its own"):
         assert move in captured.err
+    assert "history" not in captured.err
     assert "shorten" not in captured.err
 
 
 def write_table(root: Path, table: str) -> None:
     (root / "pyproject.toml").write_text(f"[tool.agent-kit]\n{table}\n", encoding="utf-8")
-
-
-def test_the_ceiling_names_the_history_directory_the_table_gives(tmp_path: Path) -> None:
-    root = instruction_tree(tmp_path)
-    write_table(root, 'history = "docs/pi-history/"')
-    write_manual_steps(root, "host.md", "x\n" * (MANUAL_STEPS_FILE_CEILING + 1))
-    assert "Move the record into its file in docs/pi-history/, " in problems(root)[0]
 
 
 KIT_TABLE = (
@@ -832,6 +826,76 @@ def test_fences_tables_and_frontmatter_are_exempt_from_the_width(tmp_path: Path)
         f"```bash\n{wide}\n```\n\n| a | b |\n|---|---|\n| {wide} | x |\n",
         encoding="utf-8",
     )
+    assert problems(root) == []
+
+
+@pytest.mark.parametrize(
+    ("rule", "opener"),
+    [
+        ("**Never let a test reach GitHub.**", "Never"),
+        ("- **No history.** Cite the ADR.", "No"),
+        ("**Do not push to `main`.**", "Do not"),
+        ("**Don't merge it.**", "Don't"),
+        ("the bot closes it; **never close it by hand.**", "never"),
+        ("| `main.yml` | push | The checks. **Never publishes anything.** |", "Never"),
+    ],
+)
+def test_a_bold_rule_opening_with_a_prohibition_fails(
+    tmp_path: Path, rule: str, opener: str
+) -> None:
+    root = instruction_tree(tmp_path)
+    (root / SHIPPED_CLAUDE).write_text(f"# Claude Code\n\n{rule}\n", encoding="utf-8")
+    found = problems(root)
+    assert found == [
+        f"{SHIPPED_CLAUDE}:3 opens a bold rule with '{opener}'. Open it with what to do, "
+        "and name what it forbids after it. → kit ADR 0018, D1 and D5."
+    ]
+    assert main(["check_instructions.py", str(root)]) == 1
+
+
+def test_a_bold_rule_wrapped_across_lines_is_reported_at_its_first_line(tmp_path: Path) -> None:
+    root = instruction_tree(tmp_path)
+    write_scoped_rule(root, 2, "Some prose. **Never skip a check, or make it\nconditional.**\n")
+    found = problems(root)
+    assert len(found) == 1
+    assert found[0].startswith(".claude/rules/testing.md:5 opens a bold rule with 'Never'.")
+
+
+def test_a_prohibition_in_a_skill_reference_fails(tmp_path: Path) -> None:
+    root = instruction_tree(tmp_path)
+    path = root / ".claude" / "skills" / "feature-lifecycle" / "references" / "case.md"
+    path.parent.mkdir(parents=True)
+    path.write_text("# A case\n\n**Never close it by hand.**\n", encoding="utf-8")
+    found = problems(root)
+    assert len(found) == 1
+    assert found[0].startswith(
+        ".claude/skills/feature-lifecycle/references/case.md:3 opens a bold rule"
+    )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "**`runs-on: ubuntu-24.04`, never a `-latest` label.**\n",
+        "**Keep every test off GitHub**, never a live call.\n",
+        "**Nothing** here, and **Notes** neither.\n",
+        "Write `**Never do this**` as an example.\n",
+        "```markdown\n**Never let a test reach GitHub.**\n```\n",
+        "A bold opener **Keep it** then a plain never and no.\n",
+        "Two paragraphs: **one\n\nNever** do not pair.\n",
+    ],
+)
+def test_contrasts_code_and_plain_prose_pass(tmp_path: Path, text: str) -> None:
+    root = instruction_tree(tmp_path)
+    (root / SHIPPED_CLAUDE).write_text(f"# Claude Code\n\n{text}", encoding="utf-8")
+    assert problems(root) == []
+
+
+def test_eval_cases_are_not_read_for_wording(tmp_path: Path) -> None:
+    root = instruction_tree(tmp_path)
+    path = root / ".claude" / "skills" / "feature-lifecycle" / "evals" / "a-case" / "prompt.md"
+    path.parent.mkdir(parents=True)
+    path.write_text("**Never** mind.\n", encoding="utf-8")
     assert problems(root) == []
 
 

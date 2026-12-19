@@ -1,27 +1,70 @@
 ---
 name: rolling-out-a-release
-description: How the operator's tag of the kit reaches each repository that takes it — confirm the tag, find the repositories by agent-kit.lock in the operator's checkouts, offer the ones behind it, then per chosen repository one issue, one worktree on a chore/ branch, sync, that repository's checks and one pull request left for the operator. Use when the operator says to roll out, release or offer a tag of the kit.
+description: How a release of the kit reaches each repository that takes it — promote main to production and take the tag the pipeline cuts, or confirm the one the operator names, find the repositories by agent-kit.lock in the operator's checkouts, offer the ones behind it, then per chosen repository one issue, one worktree on a chore/ branch, sync, that repository's checks and one pull request left for the operator. Use when the operator says to roll out, release or offer a tag of the kit.
 ---
 
 # Rolling out a release
 
-The operator cuts the tag and starts this; nothing else does. → ADR 0015, D1;
-ADR 0008, D1.
+The operator starts this, and `production.yml` cuts the tag; nothing else does.
+→ ADR 0015, D1; ADR 0008, D2; ADR 0019, D7.
 
-## 1. Confirm the tag
+## 1. Promote `main` and take the tag
 
-1. **Take the tag the operator names.** Without one, stop and ask the operator to cut it.
-2. **Run no `git tag` and push no tag**, and never move or delete one.
-3. **Check that the tag is on `main`:**
+1. **Run no `git tag` and push no tag**, and never move or delete one.
+2. **Take the tag the operator names, and skip to item 7.** Without one, the operator's
+   word to release is the word to promote `main`.
+3. **Check whether `main` is already on `production`:**
 
    ```bash
    git fetch -q --tags origin
-   git merge-base --is-ancestor <tag> origin/main
+   git merge-base --is-ancestor origin/main origin/production
    ```
 
-   A tag off `main` is no release: stop and tell the operator.
+   On exit `0`, promote nothing: take
+   `git describe --tags --abbrev=0 --match 'v*' origin/production` and skip to item 7.
 
-4. **Check the tag out in a worktree of its own**, detached, since `sync` reads a clean
+4. **Promote `main` by a pull request into `production`** that closes no issue:
+
+   ```bash
+   gh pr create --base production --head main --title "chore: promote main to production" \
+     --body-file <body>
+   ```
+
+   List in the body the subjects of `git log --no-merges origin/production..origin/main`,
+   and a `## Dependency: <name>` section for each package the gate names.
+
+5. **Wait for green, then merge it with a merge commit**, never a squash or rebase, and
+   never delete `main`:
+
+   ```bash
+   gh pr checks <pr> --watch
+   gh pr merge <pr> --merge --match-head-commit <the green head>
+   ```
+
+   A red check is fixed on `main` by its own issue: stop and tell the operator.
+
+6. **Wait for the `tag` job of `production.yml` on the merge commit, and take its tag:**
+
+   ```bash
+   gh pr view <pr> --json mergeCommit --jq .mergeCommit.oid
+   gh run list --workflow production.yml --commit <merge commit> --json databaseId
+   gh run watch <run id> --exit-status
+   git fetch -q --tags origin
+   git tag --points-at <merge commit> --list 'v*'
+   ```
+
+   A red run or no tag is no release: stop and tell the operator.
+
+7. **Check that the tag is on `production`**, the operator's named one too:
+
+   ```bash
+   git fetch -q --tags origin
+   git merge-base --is-ancestor <tag> origin/production
+   ```
+
+   A tag off `production` is no release: stop and tell the operator.
+
+8. **Check the tag out in a worktree of its own**, detached, since `sync` reads a clean
    checkout at a tag:
 
    ```bash
@@ -100,7 +143,8 @@ Work one repository at a time, from its own clone. Its own `AGENTS.md` and
    gh pr create --title "chore(#<issue>): take agent-kit <tag>" --body-file <body>
    ```
 
-8. **Wait for its pipeline, then hand it to the operator.** **Never merge it.** That
+8. **Wait for its pipeline, then hand it to the operator to merge**, never merging it
+   yourself. That
    repository's pipeline and the operator judge the update. → ADR 0015, D3.
 
    ```bash
