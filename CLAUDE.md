@@ -66,5 +66,3 @@ evals run, the version on `main` as the baseline**, and put both pass rates in t
   `claude plugin eval . --allow-tools Write` from the skill directory.
 - A case's prompt runs no command and asks for the plan in `answer.md`, since a run in
   this repository reaches GitHub.
-- **Grant `Write` to every run**; without it no case writes `answer.md`, and every grader
-  fails.
