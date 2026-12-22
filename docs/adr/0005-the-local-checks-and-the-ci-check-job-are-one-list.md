@@ -1,7 +1,7 @@
 # 5. The local checks and the CI `check` job are one list
 
-- **Status:** Proposed
-- **Date:** 2026-12-21
+- **Status:** Accepted
+- **Date:** 2026-12-22
 
 In the context of sessions that push without a person watching the pipeline, facing a CI
 that discovers what a session never ran, we decided for one list of checks run locally
