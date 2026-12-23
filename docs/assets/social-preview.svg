@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="384" viewBox="0 0 1280 640">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d1117"/>
+      <stop offset="1" stop-color="#161b22"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <rect x="80" y="120" width="8" height="150" rx="4" fill="#3fb950"/>
+  <text x="112" y="200" font-family="Menlo, DejaVu Sans Mono, monospace" font-size="88" font-weight="700" fill="#f0f6fc">agent-kit</text>
+  <text x="112" y="262" font-family="Helvetica, Arial, sans-serif" font-size="30" fill="#8b949e">One workflow for coding agents, pinned and checked in every repository</text>
+  <g font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#f0f6fc" text-anchor="middle">
+    <rect x="80" y="380" width="200" height="76" rx="12" fill="#21262d" stroke="#30363d" stroke-width="2"/>
+    <text x="180" y="426">issue</text>
+    <rect x="310" y="380" width="200" height="76" rx="12" fill="#21262d" stroke="#30363d" stroke-width="2"/>
+    <text x="410" y="426">worktree</text>
+    <rect x="540" y="380" width="200" height="76" rx="12" fill="#21262d" stroke="#30363d" stroke-width="2"/>
+    <text x="640" y="426">guarded commit</text>
+    <rect x="770" y="380" width="200" height="76" rx="12" fill="#21262d" stroke="#3fb950" stroke-width="2"/>
+    <text x="870" y="426">PR gates</text>
+    <rect x="1000" y="380" width="200" height="76" rx="12" fill="#21262d" stroke="#30363d" stroke-width="2"/>
+    <text x="1100" y="426">tag, then sync</text>
+  </g>
+  <g stroke="#8b949e" stroke-width="3" fill="none">
+    <path d="M284 418 h22 m-9 -8 l9 8 l-9 8"/>
+    <path d="M514 418 h22 m-9 -8 l9 8 l-9 8"/>
+    <path d="M744 418 h22 m-9 -8 l9 8 l-9 8"/>
+    <path d="M974 418 h22 m-9 -8 l9 8 l-9 8"/>
+  </g>
+  <text x="80" y="560" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#8b949e">skills · hooks · CI gates · ADRs · Python 3.12, standard library only</text>
+</svg>

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import subprocess
 import tomllib
 from collections.abc import Callable
@@ -317,6 +318,14 @@ def test_this_repository_ships_every_adr_into_the_kit_adr_directory() -> None:
     assert {name: shipped.get(name) for name in listed} == {
         name: name.replace("docs/adr/", "docs/agent-kit/adr/") for name in listed
     }
+
+
+def test_writing_an_adr_names_the_template_where_the_kit_and_a_taking_repository_have_it() -> None:
+    skill = (REPO_ROOT / ".claude/skills/writing-an-adr/SKILL.md").read_text(encoding="utf-8")
+    named = {f"{folder}template.md" for folder in re.findall(r"`([\w./-]*adr/)", skill)}
+    landed = {file.destination.as_posix() for file in payload(REPO_ROOT).files}
+    assert any((REPO_ROOT / name).is_file() for name in named)
+    assert named & landed, f"step 2 names {sorted(named)}, and sync lands none of them"
 
 
 @pytest.fixture

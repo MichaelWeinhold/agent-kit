@@ -31,3 +31,23 @@ jobs:
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
         run: python3 scripts/tag_release.py --push origin
+
+      - name: Publish the Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=$(git for-each-ref --count=1 --sort=-version:refname --points-at HEAD \
+            --format='%(refname:short)' 'refs/tags/v*')
+          if [ -z "$tag" ]; then
+            echo "HEAD carries no v* tag, no Release to publish"
+            exit 0
+          fi
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "$tag already has a Release"
+            exit 0
+          fi
+          previous=$(git for-each-ref --count=1 --sort=-version:refname --merged HEAD \
+            --no-contains HEAD --format='%(refname:short)' 'refs/tags/v*')
+          gh release create "$tag" --verify-tag --title "$tag" --generate-notes \
+            ${previous:+--notes-start-tag "$previous"}

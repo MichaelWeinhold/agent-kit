@@ -62,7 +62,7 @@ uv run python scripts/check_adrs.py
 evals run, the version on `main` as the baseline**, and put both pass rates in the PR.
 
 - The cases are `.claude/skills/<name>/evals/<case>/`, in the layout
-  `claude plugin eval` reads; run them by `skill-creator`, or by `claude plugin eval .`
-  from the skill directory.
+  `claude plugin eval` reads; run them by `skill-creator`, or by
+  `claude plugin eval . --allow-tools Write` from the skill directory.
 - A case's prompt runs no command and asks for the plan in `answer.md`, since a run in
   this repository reaches GitHub.

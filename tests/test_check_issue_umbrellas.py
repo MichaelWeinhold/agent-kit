@@ -102,6 +102,17 @@ def test_an_adr_with_no_issue_line_is_left_out_of_the_map(tmp_path: Path) -> Non
     assert "0008" not in research_issues(root)
 
 
+def test_an_issue_line_that_names_later_issues_maps_to_the_first(tmp_path: Path) -> None:
+    root = adr_tree(tmp_path)
+    (root / "docs" / "adr" / "0026-rewritten.md").write_text(
+        "# 26. A decision rewritten later\n\n"
+        "- **Status:** Accepted\n"
+        "- **Issue:** #447; D2, D3 under #841\n",
+        encoding="utf-8",
+    )
+    assert research_issues(root)["0026"] == 447
+
+
 def test_a_correct_parent_is_not_reported() -> None:
     assert problems(entry(70, parent=66, body=CLAIM)) == []
 
