@@ -24,4 +24,4 @@ This file is generated from the ADRs beside it. Change an ADR, then run
 | [0017](0017-a-python-suite-runs-in-random-order-and-a-red-is-replayed-by-its-seed.md) | A Python suite runs in random order, and a red is replayed by its seed | Accepted |
 | [0018](0018-an-instruction-file-states-each-rule-as-a-positive-directive.md) | An instruction file states each rule as a positive directive | Accepted |
 | [0019](0019-the-pipeline-tags-every-green-push-to-production-with-a-version-read-from-its-commits.md) | The pipeline tags every green push to `production` with a version read from its commits | Accepted |
-| [0020](0020-the-prompt-audit-and-the-token-usage-measure-stay-with-the-repository-that-wrote-them.md) | The prompt audit and the token-usage measure stay with the repository that wrote them | Proposed |
+| [0020](0020-the-prompt-audit-and-the-token-usage-measure-stay-with-the-repository-that-wrote-them.md) | The prompt audit and the token-usage measure stay with the repository that wrote them | Accepted |

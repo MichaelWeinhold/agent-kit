@@ -1,6 +1,6 @@
 # 20. The prompt audit and the token-usage measure stay with the repository that wrote them
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-24
 - **Issue:** #137
 
