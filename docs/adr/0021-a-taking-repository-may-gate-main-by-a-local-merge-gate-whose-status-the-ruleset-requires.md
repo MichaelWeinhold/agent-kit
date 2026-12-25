@@ -1,7 +1,7 @@
 # 21. A taking repository may gate `main` by a local merge gate whose status the ruleset requires
 
-- **Status:** Proposed
-- **Date:** 2026-12-24
+- **Status:** Accepted
+- **Date:** 2026-12-25
 - **Issue:** #139
 
 In the context of private repositories that take the kit and share $18 of compute a
