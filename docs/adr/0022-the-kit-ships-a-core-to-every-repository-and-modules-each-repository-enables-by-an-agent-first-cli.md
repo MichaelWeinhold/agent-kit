@@ -1,6 +1,6 @@
 # 22. The kit ships a core to every repository, and modules each repository enables by an agent-first CLI
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-25
 - **Issue:** #135
 
