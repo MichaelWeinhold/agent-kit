@@ -26,3 +26,4 @@ This file is generated from the ADRs beside it. Change an ADR, then run
 | [0019](0019-the-pipeline-tags-every-green-push-to-production-with-a-version-read-from-its-commits.md) | The pipeline tags every green push to `production` with a version read from its commits | Accepted |
 | [0020](0020-the-prompt-audit-and-the-token-usage-measure-stay-with-the-repository-that-wrote-them.md) | The prompt audit and the token-usage measure stay with the repository that wrote them | Accepted |
 | [0021](0021-a-taking-repository-may-gate-main-by-a-local-merge-gate-whose-status-the-ruleset-requires.md) | A taking repository may gate `main` by a local merge gate whose status the ruleset requires | Accepted |
+| [0022](0022-the-kit-ships-a-core-to-every-repository-and-modules-each-repository-enables-by-an-agent-first-cli.md) | The kit ships a core to every repository, and modules each repository enables by an agent-first CLI | Proposed |
