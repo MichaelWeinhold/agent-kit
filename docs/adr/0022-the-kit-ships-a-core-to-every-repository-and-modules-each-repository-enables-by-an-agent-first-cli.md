@@ -1,44 +1,42 @@
 # 22. The kit ships a core to every repository, and modules each repository enables by an agent-first CLI
 
 - **Status:** Accepted
-- **Date:** 2026-12-25
+- **Date:** 2026-12-26
 - **Issue:** #135
 
-In the context of a young kit that will soon hold stack-specific material — UI design,
-backend basics, Firebase skills — facing a payload that every taking repository takes
-whole, so that one stack's skill would load in every session of every repository, we
-decided for a core that every repository takes and named modules that each repository
-enables or disables with `scripts/agent_kit.py`, a CLI built for an agent first, with the
-choice committed in `[tool.agent-kit]` and recorded in the lock, and against one payload
-for all, a per-machine choice, an opt-out list, a second kit per stack and an interactive
-picker, to achieve a repository that loads only what its stack needs and changes that
-from any clone with one command, accepting module files the kit itself never runs, about
-150 lines of new code in `agent_kit.py`, and a change to kit ADR 0002, D1.
+In the context of a young kit with UI, front-end design and Firebase modules waiting for
+it, facing a payload every taking repository takes whole, so that one stack's skill loads
+in every session of every repository, we decided for a core every repository takes and
+named modules each repository enables or disables with `scripts/agent_kit.py`, a CLI
+built for an agent first, the choice committed in `[tool.agent-kit]` and locked, and
+against one payload for all, a per-machine choice, an opt-out list, a kit per stack, a
+picker, Claude Code plugins and a thin `enable`, to achieve a repository that loads only
+what its stack needs and changes that from any clone with one command, accepting module
+files the kit never runs, about 150 lines in `agent_kit.py`, and a change to kit ADR
+0002, D1.
 
 ## Context
 
-- **The operator expects modules soon**: UI design in general, backend basics, Firebase
-  skills, written in a taking repository first and then worth sharing (issue 135,
-  *Original request*, 2026-12-25).
-- **No taking repository would leave out a file shipped today.** All four take every
-  caller, hook, skill and rule; read from their clones and `agent-kit.lock` on
-  2026-12-24. Everything shipped today is the core.
+- **Three modules wait for this**: UI, front-end design, and Firebase skills with how to
+  build on it; none is written for want of a way to ship it (issue 151, 2026-12-25).
+- **No taking repository would leave out a file shipped today**; read from their clones
+  and `agent-kit.lock` on 2026-12-24. Everything shipped today is the core.
 - **A skill's name and description load at startup, and a path-scoped rule only when a
   matching file is read** (`docs/agent-kit/CLAUDE.md`, *What Claude Code loads on its
   own*). A stack's skill shipped to every repository costs context in each.
 - **`check_instructions.py` fails a path-scoped rule any of whose globs matches no
   file**, in `glob_problems`. A stack's rule cannot ship to a repository without the
   stack.
-- **ADR 0021 ships the local merge gate to every repository and switches it on by
-  `[tool.agent-kit] main-gate`**, since it needs a caller filter and a ruleset status:
-  a setting over core files, not a module.
-- **`sync` reads the kit's manifest and the target's lock**, and nothing of the target's
-  `[tool.agent-kit]`; read in `scripts/agent_kit.py` on 2026-12-24.
-- **Every taking repository has a `pyproject.toml` with `[tool.agent-kit]`**, the Rust
-  one included; read in their clones on 2026-12-24.
-- **GitHub serves a shallow fetch of one commit by its SHA**: `git fetch --depth 1
-  <url> <sha>` into an empty repository, then `git show <sha>:agent-kit.toml`, worked on
-  2026-12-25.
+- **ADR 0021's local merge gate is a `[tool.agent-kit] main-gate` setting over core
+  files**, not a module, since it needs a caller filter and a ruleset status.
+- **`sync` reads nothing of the target's `[tool.agent-kit]`**, which every taking
+  repository has, the Rust one included; read in the code and their clones on 2026-12-24.
+- **`git fetch --depth 1 <url> <sha>` reads one kit commit into a repository's object
+  store** in under a second, for 0.6 MiB, with no branch or working-tree change; tried
+  on 2026-12-25.
+- **A taking repository's own `agent_kit.py sync` exits `2`**, "the kit cannot sync into
+  itself"; tried on 2026-12-25. It needs a clean kit clone at the tag, and the kit's
+  shared checkout stays on `main` (kit ADR 0007, D1).
 - **The operator wants the choice made per repository, from whichever machine the
   project is open on**, and the CLI used mostly by an agent (issue 135, *Original
   request*, 2026-12-25).
@@ -72,9 +70,9 @@ a new tag, so a release keeps each repository's choice.
 It never prompts; every command takes its choice as arguments. `--json` prints one JSON
 document on stdout; exit codes are `0` clean, `1` problems found, `2` could not run; each
 problem names the command that fixes it. `enable` of an enabled module and `disable` of
-a disabled one exit `0` and change nothing. `modules` marks a module *suggested* when a
-file its manifest names exists, such as `firebase.json`. An agent enables or disables a
-module on the operator's word and proposes a suggested one; `AGENTS.md` states this.
+a disabled one exit `0` and change nothing. The agent working in the repository judges
+whether a module fits, and enables or disables one on the operator's word, as `AGENTS.md`
+states.
 
 ### D5 — `check` fails when the lock and the module list disagree
 
@@ -91,11 +89,11 @@ repository's layout stays with that repository.
 
 ### D7 — In the kit, a module lives in `modules/<name>/`, and the kit checks its shape
 
-`agent-kit.toml` gives each module a `[modules.<name>]` table: a one-line description,
-the files that mark it suggested, and its `source = destination` entries. The kit loads
-none of them: its own `.claude/` holds only the core. `check_instructions.py` holds a
-module's skills and rules to the same length, frontmatter and wording rules as the
-core's, and `agent_kit.py check` fails on a module whose source git does not track.
+`agent-kit.toml` gives each module a `[modules.<name>]` table: a one-line description and
+its `source = destination` entries. The kit loads none of them: its own `.claude/` holds
+only the core. `check_instructions.py` holds a module's skills and rules to the same
+length, frontmatter and wording rules as the core's, and `agent_kit.py check` fails on a
+module whose source git does not track.
 
 ## Rejected alternatives
 
@@ -106,6 +104,9 @@ core's, and `agent_kit.py check` fails on a module whose source git does not tra
 | An opt-out list, `[tool.agent-kit] exclude` | a repository could drop a guard or gate the kit relies on | never; the core is not optional |
 | A second kit per stack, with its own manifest, lock and release | a second tag, sync and release pull request per release, for a handful of files | a module gains a release cadence or an owner of its own |
 | An interactive picker, as `firebase init` has | an agent cannot answer a prompt, and arguments serve a person as well | the operator asks for a picker on top of the arguments |
+| `modules` marking a module *suggested* when a file such as `firebase.json` exists | whether a module fits is the judgment of the agent working in the repository, by the operator's word on issue 151 | the operator asks for the mark |
+| Claude Code plugins, from a marketplace in this repository, enabled per repository in `.claude/settings.json` | not what the operator wants for modules, by their word on issue 151 | the operator asks for plugins |
+| A thin `enable` that only edits the list and leaves writing the files to `sync` from a kit clone | a taking repository's own `sync` exits `2`, so each machine needs a clean kit clone at the locked tag, kept off the shared checkout on `main`; the fetch by SHA costs under a second and 0.6 MiB | GitHub stops serving a fetch of one commit by its SHA |
 | A module that carries a hook, a caller or a required check | each needs a hand edit in every repository that enables it | `sync` writes `.claude/settings.json` and the ruleset requires one aggregate check |
 | The kit enabling every module for itself | the kit would load Firebase and UI skills it has no use for | the kit itself gains a module's stack |
 | Fetching the kit into a temporary clone outside the repository | kit ADR 0002, D5 keeps the kit's writes inside the clone, and the object store serves as well | never |
@@ -115,7 +116,7 @@ core's, and `agent_kit.py check` fails on a module whose source git does not tra
 - **Good:** a repository loads only the skills and rules its stack needs.
 - **Good:** a module written in one repository reaches the others by one `enable`, at a
   pinned commit, and is bumped once by the release.
-- **Good:** an agent can list, suggest and switch modules with no prompt to get past.
+- **Good:** an agent can list and switch modules with no prompt to get past.
 - **Bad:** the kit never runs a module's files itself; a module is first exercised in a
   taking repository.
 - **Bad:** about 150 lines and their tests join `agent_kit.py` and `kit_settings.py`,
@@ -158,3 +159,5 @@ Read on 2026-12-24 and 2026-12-25.
   clones.
 - Git, [git-fetch](https://git-scm.com/docs/git-fetch), fetching a commit by its SHA,
   tried against this repository on 2026-12-25.
+- `scripts/agent_kit.py sync`, run from a copy in an empty repository, and the fetch of
+  `origin/main` 193d619 into it by SHA, both on 2026-12-25.
