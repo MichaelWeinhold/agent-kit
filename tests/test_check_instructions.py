@@ -979,3 +979,144 @@ def test_a_manifest_naming_an_untracked_file_is_reported(tmp_path: Path) -> None
     root = kit_tree(tmp_path, {"docs/x.md": "fine\n"})
     subprocess.run(["git", "rm", "-q", "--cached", "docs/x.md"], cwd=root, check=True)
     assert problems(root) == ["agent-kit.toml ships docs/x.md, which git does not track"]
+
+
+MODULE_SKILL = "modules/stack/skills/building/SKILL.md"
+MODULE_RULE = "modules/stack/rules/stack.md"
+SCOPED = '---\npaths:\n  - "**/*.stack"\n---\n\n# Stack files\n'
+
+
+def skill_text(name: str, body: str = "# Building\n") -> str:
+    return f"---\nname: {name}\ndescription: building on the stack\n---\n\n{body}"
+
+
+def module_tree(tmp_path: Path, texts: dict[str, str] | None = None) -> Path:
+    files = {MODULE_SKILL: skill_text("building"), MODULE_RULE: SCOPED, **(texts or {})}
+    root = kit_tree(tmp_path, {})
+    manifest = root / "agent-kit.toml"
+    manifest.write_text(
+        manifest.read_text(encoding="utf-8")
+        + '\n[modules.stack]\ndescription = "A stack."\n\n[modules.stack.ship]\n'
+        + '"modules/stack/skills" = ".claude/skills"\n'
+        + f'"{MODULE_RULE}" = ".claude/rules/stack.md"\n',
+        encoding="utf-8",
+    )
+    for name, text in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    stage(root)
+    return root
+
+
+def module_skill(root: Path, text: str) -> None:
+    (root / MODULE_SKILL).write_text(text, encoding="utf-8")
+
+
+def module_rule(root: Path, text: str) -> None:
+    (root / MODULE_RULE).write_text(text, encoding="utf-8")
+
+
+def test_a_module_whose_rule_matches_no_file_here_passes(tmp_path: Path) -> None:
+    assert problems(module_tree(tmp_path)) == []
+
+
+def test_a_module_skill_is_named_by_its_destination(tmp_path: Path) -> None:
+    root = module_tree(tmp_path)
+    module_skill(root, skill_text("stack-building"))
+    assert problems(root) == [
+        f"{MODULE_SKILL} declares name: 'stack-building' and sits in building/. "
+        "A skill is invoked by its directory, so the two must agree."
+    ]
+
+
+def test_a_module_skill_without_a_description_fails(tmp_path: Path) -> None:
+    root = module_tree(tmp_path)
+    module_skill(root, "---\nname: building\n---\n")
+    assert [problem[:60] for problem in problems(root)] == [
+        f"{MODULE_SKILL} has no description:, which"[:60]
+    ]
+
+
+def test_a_module_skill_without_frontmatter_fails(tmp_path: Path) -> None:
+    root = module_tree(tmp_path)
+    module_skill(root, "# Building\n")
+    assert problems(root) == [f"{MODULE_SKILL} has no frontmatter, so the client cannot list it"]
+
+
+def test_a_module_skill_body_over_the_limit_fails(tmp_path: Path) -> None:
+    root = module_tree(tmp_path)
+    module_skill(root, skill_text("building", "x\n" * SKILL_LIMIT))
+    assert problems(root) == [
+        f"{MODULE_SKILL} is {SKILL_LIMIT + 1} lines and the limit is {SKILL_LIMIT}. "
+        "Split the procedure or move its rationale into an ADR. → kit ADR 0004, D5."
+    ]
+
+
+def test_a_module_rule_over_the_limit_fails(tmp_path: Path) -> None:
+    root = module_tree(tmp_path)
+    module_rule(root, SCOPED + "x\n" * RULE_LIMIT)
+    assert [problem.split(" and ")[0] for problem in problems(root)] == [
+        f"{MODULE_RULE} is {line_count(root / MODULE_RULE)} lines"
+    ]
+
+
+def test_module_skills_stay_out_of_the_kit_on_demand_total(tmp_path: Path) -> None:
+    body = "x\n" * (SKILL_LIMIT - 1)
+    texts = {f"modules/stack/skills/s{n}/SKILL.md": skill_text(f"s{n}", body) for n in range(3)}
+    root = module_tree(tmp_path, texts)
+    assert 3 * SKILL_LIMIT > ON_DEMAND_LIMIT
+    assert problems(root) == []
+
+
+def test_the_gauge_reports_a_module_skill_and_rule(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = module_tree(tmp_path)
+    assert main(["check_instructions.py", str(root)]) == 0
+    out = capsys.readouterr().out
+    assert f"{MODULE_SKILL} 2/{SKILL_LIMIT}" in out
+    assert f"{MODULE_RULE} 6/{RULE_LIMIT}" in out
+
+
+@pytest.mark.parametrize(
+    ("rule", "message"),
+    [
+        pytest.param(
+            "# Stack files\n", "is a module's rule with no glob under paths:", id="unscoped"
+        ),
+        pytest.param(
+            "---\npaths:\n---\n", "is a module's rule with no glob under paths:", id="empty paths"
+        ),
+        pytest.param(
+            '---\npaths:\n  - "src/**/*.stack"\n---\n',
+            "is scoped to 'src/**/*.stack', a layout one repository has",
+            id="one layout",
+        ),
+    ],
+)
+def test_a_module_rule_scoped_to_no_stack_fails(tmp_path: Path, rule: str, message: str) -> None:
+    root = module_tree(tmp_path)
+    module_rule(root, rule)
+    found = problems(root)
+    assert len(found) == 1
+    assert found[0].startswith(f"{MODULE_RULE} {message}")
+    assert "kit ADR 0022, D6" in found[0]
+
+
+def test_a_module_line_over_the_prose_width_fails(tmp_path: Path) -> None:
+    root = module_tree(tmp_path)
+    module_rule(root, SCOPED + "x" * (PROSE_WIDTH + 1) + "\n")
+    assert [problem.split(" is ")[0] for problem in problems(root)] == [f"{MODULE_RULE}:7"]
+
+
+def test_a_module_reference_with_a_prohibition_in_bold_fails(tmp_path: Path) -> None:
+    reference = "modules/stack/skills/building/references/more.md"
+    root = module_tree(tmp_path, {reference: "**Never** mind.\n"})
+    assert [problem.split(" opens ")[0] for problem in problems(root)] == [f"{reference}:1"]
+
+
+def test_a_module_file_citing_an_adr_bare_fails(tmp_path: Path) -> None:
+    root = module_tree(tmp_path)
+    module_rule(root, SCOPED + "→ ADR 0022, D6.\n")
+    assert [problem.split(" cites ")[0] for problem in problems(root)] == [f"{MODULE_RULE}:7"]

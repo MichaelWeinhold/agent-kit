@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import tomllib
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Final
@@ -27,6 +28,14 @@ ECOSYSTEM: Final = re.compile(
     r"""^(\s*)(-\s+)?package-ecosystem:\s*["']?github-actions["']?\s*(?:#.*)?$"""
 )
 IGNORE_KEY: Final = re.compile(r"^(\s*)ignore:\s*$")
+MODULES: Final = PurePosixPath("modules")
+MODULE_NAME: Final = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+MODULE_KEYS: Final = frozenset({"description", "ship"})
+NO_MODULE: Final = (
+    PurePosixPath(".claude/hooks"),
+    PurePosixPath(".claude/settings.json"),
+    WORKFLOWS,
+)
 
 
 class CannotRunError(Exception):
@@ -47,6 +56,13 @@ class Shipped:
 class Payload:
     files: tuple[Shipped, ...]
     directories: tuple[PurePosixPath, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Module:
+    name: str
+    description: str
+    entries: tuple[Shipped, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -202,26 +218,119 @@ def tracked(root: Path, path: PurePosixPath, *flags: str) -> list[PurePosixPath]
     return sorted(PurePosixPath(name) for name in listed.split("\0") if name)
 
 
+def files_of(kit: Path, entry: Shipped) -> list[Shipped]:
+    found = tracked(kit, entry.source)
+    if found == [entry.source]:
+        return [entry]
+    return [Shipped(name, entry.destination / name.relative_to(entry.source)) for name in found]
+
+
 def payload(kit: Path) -> Payload:
     files: list[Shipped] = []
     directories: list[PurePosixPath] = []
     for entry in manifest(kit):
-        found = tracked(kit, entry.source)
+        found = files_of(kit, entry)
         if not found:
             raise ProblemError(f"{MANIFEST} ships {entry.source}, which git does not track")
-        if found == [entry.source]:
-            files.append(entry)
-            continue
-        directories.append(entry.destination)
-        files.extend(
-            Shipped(name, entry.destination / name.relative_to(entry.source)) for name in found
-        )
+        if found != [entry]:
+            directories.append(entry.destination)
+        files.extend(found)
     seen: set[PurePosixPath] = set()
     for shipped in files:
         if shipped.destination in seen:
             raise ProblemError(f"{MANIFEST} lands two files on {shipped.destination}")
         seen.add(shipped.destination)
     return Payload(tuple(files), tuple(directories))
+
+
+def module_table(name: str, table: object) -> Module:
+    where = f"{MANIFEST} [modules.{name}]"
+    if MODULE_NAME.match(name) is None:
+        raise ProblemError(f"{where} is not a module name; use lowercase words joined by '-'")
+    if not isinstance(table, dict):
+        raise ProblemError(f"{where} is {table!r}, expected a table")
+    if unknown := sorted(set(table) - MODULE_KEYS):
+        raise ProblemError(f"{where} has {', '.join(unknown)}; it takes description and ship")
+    description = table.get("description")
+    if not isinstance(description, str) or not description.strip() or "\n" in description:
+        raise ProblemError(f"{where} description is {description!r}, expected one line")
+    ship = table.get("ship")
+    if not isinstance(ship, dict) or not ship:
+        raise ProblemError(f"{where} has no [modules.{name}.ship] table of source = destination")
+    entries = tuple(
+        Shipped(relative(source, f"{where} source"), relative(target, f"{where} {source}"))
+        for source, target in ship.items()
+    )
+    return Module(name, description, entries)
+
+
+def modules(kit: Path) -> list[Module]:
+    declared = toml(kit / MANIFEST).get("modules", {})
+    if not isinstance(declared, dict):
+        raise ProblemError(f"{MANIFEST} modules is {declared!r}, expected [modules.<name>] tables")
+    return [module_table(name, table) for name, table in declared.items()]
+
+
+def module_files(kit: Path) -> list[Shipped]:
+    return [
+        shipped
+        for module in modules(kit)
+        for entry in module.entries
+        for shipped in files_of(kit, entry)
+    ]
+
+
+def under(path: PurePosixPath, roots: Iterable[PurePosixPath]) -> bool:
+    return any(path.is_relative_to(root) for root in roots)
+
+
+def placement_problems(kit: Path, module: Module) -> list[str]:
+    home = MODULES / module.name
+    found: list[str] = []
+    for entry in module.entries:
+        if entry.source == home or not entry.source.is_relative_to(home):
+            found.append(
+                f"module {module.name} ships {entry.source}, outside {home}/, where its "
+                "files live. → kit ADR 0022, D7."
+            )
+        elif not tracked(kit, entry.source):
+            found.append(f"module {module.name} ships {entry.source}, which git does not track")
+    return found
+
+
+def landing_problems(kit: Path, declared: list[Module]) -> list[str]:
+    core = payload(kit)
+    owned = [shipped.destination for shipped in core.files] + list(core.directories)
+    landed: dict[PurePosixPath, str] = {}
+    found: list[str] = []
+    for module in declared:
+        for shipped in (file for entry in module.entries for file in files_of(kit, entry)):
+            lands = f"module {module.name} lands {shipped.source} on {shipped.destination}"
+            if under(shipped.destination, NO_MODULE):
+                found.append(
+                    f"{lands}. A module holds no hook, caller or setting, since each needs a "
+                    "hand edit in every repository that enables it. → kit ADR 0022, D6."
+                )
+            elif under(shipped.destination, owned):
+                found.append(
+                    f"{lands}, which the core ships. A module adds to the core and never "
+                    "replaces a core file. → kit ADR 0022, D1."
+                )
+            elif (other := landed.setdefault(shipped.destination, module.name)) != module.name:
+                found.append(f"{lands}, where module {other} lands too")
+    return found
+
+
+def module_problems(kit: Path) -> list[str]:
+    declared = modules(kit)
+    placed = [problem for module in declared for problem in placement_problems(kit, module)]
+    found = placed or landing_problems(kit, declared)
+    names = {module.name for module in declared}
+    homes = {path.parts[1] for path in tracked(kit, MODULES) if len(path.parts) > 2}
+    return found + [
+        f"{MODULES}/{name}/ has no [modules.{name}] table in {MANIFEST}, so nothing ships it"
+        for name in sorted(homes - names)
+    ]
 
 
 def digest(content: bytes) -> str:
@@ -448,8 +557,11 @@ def check(root: Path) -> tuple[str, list[str]]:
     if (root / MANIFEST).exists():
         shipped = payload(root)
         callers = calls_from(toml(root / MANIFEST), MANIFEST).callers
-        summary = f"{MANIFEST} ships {len(shipped.files)} files and {len(callers)} callers"
-        return summary, kit_caller_problems(root)
+        summary = (
+            f"{MANIFEST} ships {len(shipped.files)} files, {len(callers)} callers "
+            f"and {len(modules(root))} modules"
+        )
+        return summary, kit_caller_problems(root) + module_problems(root)
     raise CannotRunError(f"{root} has neither {LOCK} nor {MANIFEST}")
 
 
