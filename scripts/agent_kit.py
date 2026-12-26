@@ -31,11 +31,9 @@ IGNORE_KEY: Final = re.compile(r"^(\s*)ignore:\s*$")
 MODULES: Final = PurePosixPath("modules")
 MODULE_NAME: Final = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 MODULE_KEYS: Final = frozenset({"description", "ship"})
-NO_MODULE: Final = (
-    PurePosixPath(".claude/hooks"),
-    PurePosixPath(".claude/settings.json"),
-    WORKFLOWS,
-)
+MODULE_SKILLS: Final = PurePosixPath(".claude/skills")
+MODULE_RULES: Final = PurePosixPath(".claude/rules")
+MODULE_SCRIPTS: Final = PurePosixPath("scripts")
 
 
 class CannotRunError(Exception):
@@ -284,6 +282,14 @@ def under(path: PurePosixPath, roots: Iterable[PurePosixPath]) -> bool:
     return any(path.is_relative_to(root) for root in roots)
 
 
+def module_may_land(destination: PurePosixPath) -> bool:
+    if destination.is_relative_to(MODULE_SKILLS):
+        return len(destination.relative_to(MODULE_SKILLS).parts) > 1
+    if destination.is_relative_to(MODULE_RULES):
+        return destination.suffix == ".md"
+    return destination.is_relative_to(MODULE_SCRIPTS)
+
+
 def placement_problems(kit: Path, module: Module) -> list[str]:
     home = MODULES / module.name
     found: list[str] = []
@@ -306,10 +312,11 @@ def landing_problems(kit: Path, declared: list[Module]) -> list[str]:
     for module in declared:
         for shipped in (file for entry in module.entries for file in files_of(kit, entry)):
             lands = f"module {module.name} lands {shipped.source} on {shipped.destination}"
-            if under(shipped.destination, NO_MODULE):
+            if not module_may_land(shipped.destination):
                 found.append(
-                    f"{lands}. A module holds no hook, caller or setting, since each needs a "
-                    "hand edit in every repository that enables it. → kit ADR 0022, D6."
+                    f"{lands}. A module lands only in {MODULE_SKILLS}/<skill>/, as a .md in "
+                    f"{MODULE_RULES}/, or in {MODULE_SCRIPTS}/; anything else would overwrite "
+                    "a repository's own file or need a hand edit there. → kit ADR 0022, D6."
                 )
             elif under(shipped.destination, owned):
                 found.append(

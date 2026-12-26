@@ -1088,10 +1088,13 @@ def test_the_gauge_reports_a_module_skill_and_rule(
         pytest.param(
             "---\npaths:\n---\n", "is a module's rule with no glob under paths:", id="empty paths"
         ),
-        pytest.param(
-            '---\npaths:\n  - "src/**/*.stack"\n---\n',
-            "is scoped to 'src/**/*.stack', a layout one repository has",
-            id="one layout",
+        *(
+            pytest.param(
+                f'---\npaths:\n  - "{glob}"\n---\n',
+                f"is scoped to {glob!r}, which names a layout or matches every file",
+                id=glob,
+            )
+            for glob in ("src/**/*.stack", "**/src/**/*.stack", "*.stack", "**/*", "**/**")
         ),
     ],
 )
@@ -1102,6 +1105,13 @@ def test_a_module_rule_scoped_to_no_stack_fails(tmp_path: Path, rule: str, messa
     assert len(found) == 1
     assert found[0].startswith(f"{MODULE_RULE} {message}")
     assert "kit ADR 0022, D6" in found[0]
+
+
+@pytest.mark.parametrize("glob", ["**/*.stack", "**/stack.json", "**/*.{stack,stk}"])
+def test_a_module_rule_scoped_by_extension_or_file_name_passes(tmp_path: Path, glob: str) -> None:
+    root = module_tree(tmp_path)
+    module_rule(root, f'---\npaths:\n  - "{glob}"\n---\n')
+    assert problems(root) == []
 
 
 def test_a_module_line_over_the_prose_width_fails(tmp_path: Path) -> None:

@@ -66,7 +66,8 @@ KIT_ADRS = PurePosixPath("docs/agent-kit/adr")
 SKILL_FILE = "SKILL.md"
 SKILL_DESTINATION = PurePosixPath(SKILLS.as_posix())
 RULE_DESTINATION = PurePosixPath(RULES.as_posix())
-STACK_GLOB = "**/"
+STACK_GLOB = re.compile(r"\*\*/(?!\*+$)[^/]+")
+STACK_EXAMPLES = "'**/*.tsx' or '**/firebase.json'"
 
 
 def frontmatter(text: str) -> str | None:
@@ -681,14 +682,15 @@ def module_scope_problems(name: str, text: str) -> list[str]:
     if not patterns:
         return [
             f"{name} is a module's rule with no glob under paths:. A module's rule loads only "
-            f"where its stack's files are, by globs opening with '{STACK_GLOB}'. "
+            f"where its stack's files are, by globs such as {STACK_EXAMPLES}. "
             "→ kit ADR 0022, D6."
         ]
     return [
-        f"{name} is scoped to {pattern!r}, a layout one repository has. A module's rule "
-        f"globs by its stack's files, opening with '{STACK_GLOB}'. → kit ADR 0022, D6."
+        f"{name} is scoped to {pattern!r}, which names a layout or matches every file. A "
+        f"module's rule globs by its stack's extension or file name anywhere, such as "
+        f"{STACK_EXAMPLES}. → kit ADR 0022, D6."
         for pattern in patterns
-        if not pattern.startswith(STACK_GLOB)
+        if STACK_GLOB.fullmatch(pattern) is None
     ]
 
 

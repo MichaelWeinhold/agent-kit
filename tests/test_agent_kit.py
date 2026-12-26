@@ -658,10 +658,15 @@ def test_the_kit_check_fails_on_a_module_source_out_of_place(
 @pytest.mark.parametrize(
     ("destination", "message"),
     [
-        pytest.param(".claude/hooks/hook.py", "holds no hook, caller or setting", id="hook"),
-        pytest.param(".github/workflows/x.yml", "holds no hook, caller or setting", id="caller"),
-        pytest.param(".claude/settings.json", "holds no hook, caller or setting", id="settings"),
-        pytest.param("AGENTS.md", "which the core ships", id="core file"),
+        pytest.param(".claude/hooks/hook.py", "A module lands only in", id="hook"),
+        pytest.param(".github/workflows/x.yml", "A module lands only in", id="caller"),
+        pytest.param(".claude/settings.json", "A module lands only in", id="settings"),
+        pytest.param("CLAUDE.md", "A module lands only in", id="a repository's file"),
+        pytest.param("pyproject.toml", "A module lands only in", id="the project file"),
+        pytest.param(".claude/agents/x.md", "A module lands only in", id="another client dir"),
+        pytest.param(".claude/skills/loose.md", "A module lands only in", id="skill without dir"),
+        pytest.param(".claude/rules/x.py", "A module lands only in", id="rule not markdown"),
+        pytest.param("scripts/agent_kit.py", "which the core ships", id="core file"),
         pytest.param(".claude/skills/demo/x.py", "which the core ships", id="core directory"),
         pytest.param(".claude/rules/stack.md", "where module stack lands too", id="two modules"),
     ],
@@ -679,6 +684,17 @@ def test_the_kit_check_fails_on_a_module_landing_where_no_module_may(
     err = capsys.readouterr().err
     assert f"module other lands modules/other/hook.py on {destination}" in err
     assert message in err
+
+
+@pytest.mark.parametrize(
+    "destination",
+    [".claude/skills/other/SKILL.md", ".claude/rules/nested/other.md", "scripts/other/run.py"],
+)
+def test_the_kit_check_passes_a_module_landing_where_a_module_may(
+    module_kit: Path, destination: str
+) -> None:
+    write(module_kit, {"modules/other/file": "x\n"})
+    assert with_module(module_kit, module_toml("other", {"modules/other/file": destination})) == 0
 
 
 def test_the_kit_check_fails_on_a_module_directory_no_table_names(
