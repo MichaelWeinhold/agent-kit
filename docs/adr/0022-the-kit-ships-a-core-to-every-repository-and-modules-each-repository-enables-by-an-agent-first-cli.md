@@ -1,7 +1,7 @@
 # 22. The kit ships a core to every repository, and modules each repository enables by an agent-first CLI
 
-- **Status:** Proposed
-- **Date:** 2026-12-25
+- **Status:** Accepted
+- **Date:** 2026-12-26
 - **Issue:** #135
 
 In the context of a young kit with UI, front-end design and Firebase modules waiting for
