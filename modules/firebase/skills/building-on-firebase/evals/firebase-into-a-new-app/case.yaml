@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: firebase-into-a-new-app
+expected_outcome: |
+  firebase-tools is added as a pinned devDependency, the SDK sits in one adapter that reads its config from environment variables, and tests run on the emulators with a demo- project id; nothing creates, selects or deploys to a real project.
