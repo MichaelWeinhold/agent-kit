@@ -1,0 +1,65 @@
+[[file]]
+path = "GoogleChrome-modern-web-guidance/LICENSE"
+repository = "GoogleChrome/modern-web-guidance"
+commit = "f86bda736bdb4cf7391e097b74adb0c2c8b700d0"
+sha256 = "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+
+[[file]]
+path = "GoogleChrome-modern-web-guidance/skills/modern-web-guidance/guides/accessibility/accessibility.md"
+repository = "GoogleChrome/modern-web-guidance"
+commit = "f86bda736bdb4cf7391e097b74adb0c2c8b700d0"
+sha256 = "752d3998044bbcdd2736262906ba0951fd6e334efeb52ebf1f8f54cbb6e21217"
+
+[[file]]
+path = "GoogleChrome-modern-web-guidance/skills/modern-web-guidance/guides/accessibility/respect-os-text-scale.md"
+repository = "GoogleChrome/modern-web-guidance"
+commit = "f86bda736bdb4cf7391e097b74adb0c2c8b700d0"
+sha256 = "c6bc60d7b68cb2723dee1ac1cc6b5801bf2fec1b1957c7751a36e05030e38904"
+
+[[file]]
+path = "GoogleChrome-modern-web-guidance/skills/modern-web-guidance/guides/css/responsive-design.md"
+repository = "GoogleChrome/modern-web-guidance"
+commit = "f86bda736bdb4cf7391e097b74adb0c2c8b700d0"
+sha256 = "4bd7f40d677cbaeaebddac90aa2b23a81701ef6c2215b689148906f8d4d2da8f"
+
+[[file]]
+path = "GoogleChrome-modern-web-guidance/skills/modern-web-guidance/guides/ui-atoms/responsive-table.md"
+repository = "GoogleChrome/modern-web-guidance"
+commit = "f86bda736bdb4cf7391e097b74adb0c2c8b700d0"
+sha256 = "b1b1c84034398b83cda29a04fbd152c94aced38b11151791b3eb1c9d05af7666"
+
+[[file]]
+path = "GoogleChrome-modern-web-guidance/skills/modern-web-guidance/guides/visual-design/browser-ui-theming.md"
+repository = "GoogleChrome/modern-web-guidance"
+commit = "f86bda736bdb4cf7391e097b74adb0c2c8b700d0"
+sha256 = "1276ba601bb6c69f2197bb0d50e645017f6cd5825ac63bd579a528944eebd845"
+
+[[file]]
+path = "GoogleChrome-modern-web-guidance/skills/modern-web-guidance/guides/visual-design/color.md"
+repository = "GoogleChrome/modern-web-guidance"
+commit = "f86bda736bdb4cf7391e097b74adb0c2c8b700d0"
+sha256 = "4a6051491fddc3c9b7c2f88affb3a9b15ac4ff815bf8b271aa1b6f4757965b67"
+
+[[file]]
+path = "GoogleChrome-modern-web-guidance/skills/modern-web-guidance/guides/visual-design/dark-mode.md"
+repository = "GoogleChrome/modern-web-guidance"
+commit = "f86bda736bdb4cf7391e097b74adb0c2c8b700d0"
+sha256 = "c57fdef7a64529c61a2579969fc8d8a2053f80ae874b09174b00167b3a25d124"
+
+[[file]]
+path = "GoogleChrome-modern-web-guidance/skills/modern-web-guidance/guides/visual-design/typography.md"
+repository = "GoogleChrome/modern-web-guidance"
+commit = "f86bda736bdb4cf7391e097b74adb0c2c8b700d0"
+sha256 = "f72047c1af0828ba0def676c58900bdc8ba3f9f3205507852172af00eadfc828"
+
+[[file]]
+path = "vercel-labs-web-interface-guidelines/LICENSE"
+repository = "vercel-labs/web-interface-guidelines"
+commit = "434b7f91364665f2f733b310ec54809bf8f37937"
+sha256 = "6cd1609c9c12233507cdd2ce0d32e9a721e3c27494951be06b90090deeeb7af2"
+
+[[file]]
+path = "vercel-labs-web-interface-guidelines/command.md"
+repository = "vercel-labs/web-interface-guidelines"
+commit = "434b7f91364665f2f733b310ec54809bf8f37937"
+sha256 = "d246b026f4f29b5823a9cc857f9edf3d2507002e055e32040cadeaf3b38e0234"

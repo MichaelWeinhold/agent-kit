@@ -56,3 +56,10 @@ description = "Firebase on the web: Google's Firebase skills pinned as reference
 "modules/firebase/skills/building-on-firebase" = ".claude/skills/building-on-firebase"
 "modules/firebase/skills/writing-firebase-security-rules" = ".claude/skills/writing-firebase-security-rules"
 "modules/firebase/skills/deploying-to-firebase" = ".claude/skills/deploying-to-firebase"
+
+[modules.web-ui]
+description = "Pinned HTML, CSS and accessibility guides and a review, for a repository that builds a web frontend."
+
+[modules.web-ui.ship]
+"modules/web-ui/docs" = "docs/agent-kit/web-ui"
+"modules/web-ui/skills/building-a-web-page" = ".claude/skills/building-a-web-page"
