@@ -1015,6 +1015,44 @@ def test_a_switch_already_in_place_exits_0_and_changes_nothing(
     assert f"stack is {command}d at v1.1.0" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize(
+    ("command", "edited"),
+    [
+        pytest.param("enable", "AGENTS.md", id="enable over an edited core file"),
+        pytest.param("enable", ".claude/rules/stack.md", id="enable over an edited module file"),
+        pytest.param("disable", "AGENTS.md", id="disable over an edited core file"),
+        pytest.param("disable", ".claude/rules/stack.md", id="disable over an edited module file"),
+    ],
+)
+def test_a_switch_refuses_while_a_locked_file_is_edited_and_writes_nothing(
+    module_kit: Path,
+    taken: Path,
+    command: str,
+    edited: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert cli(taken, module_kit, "enable", "stack") == 0
+    commit(taken)
+    write(taken, {edited: "work in progress\n"})
+    before = {
+        path: path.read_bytes()
+        for path in taken.rglob("*")
+        if ".git" not in path.parts and path.is_file()
+    }
+    capsys.readouterr()
+    assert cli(taken, module_kit, command, "stack", "--json") == 1
+    captured = capsys.readouterr()
+    report = json.loads(captured.out)
+    assert f"{edited} is edited" in report["problems"][0]
+    assert f"{edited} is edited" in captured.err
+    after = {
+        path: path.read_bytes()
+        for path in taken.rglob("*")
+        if ".git" not in path.parts and path.is_file()
+    }
+    assert after == before
+
+
 def test_enable_of_a_module_the_kit_lacks_names_the_listing_command(
     module_kit: Path, taken: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

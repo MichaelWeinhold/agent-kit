@@ -870,6 +870,10 @@ def listing(root: Path, url: str) -> Report:
     return Report(tuple(lines), data, tuple(problems))
 
 
+def command_name(on: bool) -> str:
+    return "enable" if on else "disable"
+
+
 def switch(root: Path, name: str, on: bool, url: str) -> Report:
     root = repository_root(root)
     lock, kit = locked_kit(root, url)
@@ -886,13 +890,25 @@ def switch(root: Path, name: str, on: bool, url: str) -> Report:
         if on
         else tuple(module for module in chosen if module != name)
     )
+    if edited := [
+        path
+        for path, hashed in lock.files.items()
+        if (located := inside(root, path)).is_file() and digest(located.read_bytes()) != hashed
+    ]:
+        raise ProblemError(
+            "\n".join(
+                f"{path} is edited, and {command_name(on)} would overwrite it" for path in edited
+            )
+            + "\nNothing was written. Make the change in the kit, or undo it with "
+            "`git checkout -- <path>`, then run the command again."
+        )
     project = project_text(root, wanted) if wanted != chosen else None
     done = install(kit, root, lock.tag, wanted)
     written = list(done.written)
     if project is not None:
         (root / PROJECT).write_text(project, encoding="utf-8")
         written.append(PurePosixPath(PROJECT))
-    command = "enable" if on else "disable"
+    command = command_name(on)
     changed = bool(written or done.removed)
     state = "enabled" if on else "disabled"
     summary = (
