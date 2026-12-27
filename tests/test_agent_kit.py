@@ -939,7 +939,7 @@ def test_modules_lists_each_module_of_the_locked_commit_and_whether_it_is_on(
     }
 
 
-def test_reading_the_locked_commit_changes_no_branch_file_or_fetch_head(
+def test_reading_the_locked_commit_changes_no_branch_file_fetch_head_or_depth(
     module_kit: Path, taken: Path
 ) -> None:
     head = git(taken, "rev-parse", "HEAD")
@@ -949,6 +949,7 @@ def test_reading_the_locked_commit_changes_no_branch_file_or_fetch_head(
     assert git(taken, "branch", "--all") == branches
     assert git(taken, "status", "--porcelain") == ""
     assert not (taken / ".git/FETCH_HEAD").exists()
+    assert git(taken, "rev-parse", "--is-shallow-repository") == "false"
 
 
 def test_enable_writes_the_module_at_the_locked_commit_and_keeps_the_version(

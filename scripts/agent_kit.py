@@ -750,8 +750,6 @@ def fetch(root: Path, lock: Lock, url: str) -> None:
             root,
             "fetch",
             "--quiet",
-            "--depth",
-            "1",
             "--no-tags",
             "--no-write-fetch-head",
             url,
