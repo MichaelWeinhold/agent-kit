@@ -43,6 +43,12 @@ required-checks = [
     found = settings(root)
     assert found.manifests == ("pyproject.toml", "Cargo.toml")
     assert "checks / image" in found.required_checks
+    assert found.modules == ()
+
+
+def test_the_table_names_the_modules(tmp_path: Path) -> None:
+    root = project(tmp_path, '[tool.agent-kit]\nmodules = ["ui", "firebase"]\n')
+    assert settings(root).modules == ("ui", "firebase")
 
 
 @pytest.mark.parametrize(
@@ -62,6 +68,11 @@ required-checks = [
             "[tool.agent-kit]\nrequired-checks = ['checks / check']\n",
             "kit / bug-test",
             id="a kit gate left out",
+        ),
+        pytest.param("[tool.agent-kit]\nmodules = 'ui'\n", "list", id="modules not a list"),
+        pytest.param("[tool.agent-kit]\nmodules = ['']\n", "list", id="module name empty"),
+        pytest.param(
+            "[tool.agent-kit]\nmodules = ['ui', 'ui']\n", "names ui twice", id="module twice"
         ),
     ],
 )
