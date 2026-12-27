@@ -19,6 +19,7 @@ GIT: Final = "git"
 MANIFEST: Final = "agent-kit.toml"
 LOCK: Final = "agent-kit.lock"
 ITSELF: Final = PurePosixPath("scripts/agent_kit.py")
+LEFT_OUT: Final = "evals"
 KIT_ROOT: Final = Path(__file__).resolve().parents[1]
 COMMIT: Final = re.compile(r"^[0-9a-f]{40}$")
 DIGEST: Final = re.compile(r"^[0-9a-f]{64}$")
@@ -283,7 +284,11 @@ def files_of(kit: Source, entry: Shipped) -> list[Shipped]:
     found = kit.files(entry.source)
     if found == [entry.source]:
         return [entry]
-    return [Shipped(name, entry.destination / name.relative_to(entry.source)) for name in found]
+    return [
+        Shipped(name, entry.destination / inner)
+        for name in found
+        if LEFT_OUT not in (inner := name.relative_to(entry.source)).parts[:-1]
+    ]
 
 
 def payload(kit: Source, enabled: Iterable[Shipped] = ()) -> Payload:
