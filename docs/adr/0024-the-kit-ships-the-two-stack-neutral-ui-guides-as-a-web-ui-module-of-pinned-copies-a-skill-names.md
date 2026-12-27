@@ -1,6 +1,6 @@
 # 24. The kit ships the two stack-neutral UI guides as a web-ui module of pinned copies a skill names
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-27
 - **Issue:** #136
 
