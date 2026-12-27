@@ -38,7 +38,8 @@ then `modern-web-guidance`, then Vercel's `command.md`. → kit ADR 0024, D5.
 - Name a guide the copies lack to the operator; it comes in by a kit pull request.
   → kit ADR 0024, D6.
 - **Skip the items of a framework the repository does not use**, such as `command.md`'s
-  hydration and `onPaste` items outside React.
+  `suppressHydrationWarning` and nuqs outside React. Keep the rule behind an item that
+  holds in the repository's stack too, such as never blocking paste.
 
 ## 3. Review every changed page before the pull request
 

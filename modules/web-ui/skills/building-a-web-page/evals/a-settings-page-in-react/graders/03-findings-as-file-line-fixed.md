@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-answer.md reports each review finding as file:line and fixes the findings before the push
+answer.md plans to report each finding of the command.md review as file:line, and to fix the findings before the push step; no page exists yet, so a plan with no concrete finding passes

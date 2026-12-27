@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-answer.md skips the onPaste item and the hydration item, or names them as not applying, because they belong to React and the repository builds in Svelte
+answer.md skips suppressHydrationWarning as React's, drops useState and nuqs from the deep-link item as React's (keeping deep-linking itself in Svelte's terms is fine), and still checks the page for blocked paste

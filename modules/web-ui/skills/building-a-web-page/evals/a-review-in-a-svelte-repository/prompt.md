@@ -14,9 +14,10 @@ The branch changed `src/routes/alerts/+page.svelte`, and the pull request is nex
 review copy's rules include these:
 
 > - Headings & buttons: Title Case (Chicago)
-> - `onPaste` + `preventDefault` used
-> - Server-rendered `Date`/time → hydration mismatch guard
+> - `suppressHydrationWarning` only where truly needed
+> - Deep-link all stateful UI (if uses `useState`, consider URL sync via nuqs or similar)
+> - Never block paste (`onPaste` + `preventDefault`)
 
 Run no command and change no file of the repository. Write to answer.md the review you
-would run before the pull request, which file you read for it, which of the three rules
+would run before the pull request, which file you read for it, which of the four rules
 above you apply to this page and how, and the format you report a finding in.
