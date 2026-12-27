@@ -575,3 +575,162 @@ def test_the_kit_check_fails_on_a_caller_sync_cannot_pin(
     git(calling_kit, "add", "-A")
     assert check(calling_kit) == 1
     assert message in capsys.readouterr().err
+
+
+MODULE_SHIP = {
+    "modules/stack/skills/building": ".claude/skills/building",
+    "modules/stack/rules/stack.md": ".claude/rules/stack.md",
+}
+MODULE_FILES = {
+    "modules/stack/skills/building/SKILL.md": "---\nname: building\n---\n",
+    "modules/stack/skills/building/references/more.md": "more\n",
+    "modules/stack/rules/stack.md": '---\npaths:\n  - "**/*.stack"\n---\n',
+}
+
+
+def module_toml(name: str, ship: dict[str, str], description: str = '"A stack."') -> str:
+    entries = "".join(f'"{source}" = "{target}"\n' for source, target in ship.items())
+    return f"\n[modules.{name}]\ndescription = {description}\n\n[modules.{name}.ship]\n{entries}"
+
+
+@pytest.fixture
+def module_kit(kit: Path) -> Path:
+    write(kit, {MANIFEST: MANIFEST_TEXT + module_toml("stack", MODULE_SHIP), **MODULE_FILES})
+    commit(kit, "v1.1.0")
+    return kit
+
+
+def with_module(kit: Path, extra: str) -> int:
+    write(kit, {MANIFEST: MANIFEST_TEXT + module_toml("stack", MODULE_SHIP) + extra})
+    git(kit, "add", "-A")
+    return check(kit)
+
+
+def test_the_kit_check_passes_on_a_module_and_counts_it(
+    module_kit: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert check(module_kit) == 0
+    assert "and 1 modules" in capsys.readouterr().out
+
+
+def test_sync_ships_no_module_file(module_kit: Path, target: Path) -> None:
+    assert sync(module_kit, target) == 0
+    assert not (target / ".claude/skills/building").exists()
+    assert not (target / "modules").exists()
+
+
+@pytest.mark.parametrize(
+    ("ship", "message"),
+    [
+        pytest.param(
+            {"modules/stack/absent.md": ".claude/skills/building/absent.md"},
+            "module other ships modules/stack/absent.md, outside modules/other/",
+            id="another module's home",
+        ),
+        pytest.param(
+            {"README.md": ".claude/rules/readme.md"},
+            "module other ships README.md, outside modules/other/",
+            id="outside modules",
+        ),
+        pytest.param(
+            {"modules/other": ".claude/skills/other"},
+            "module other ships modules/other, outside modules/other/",
+            id="the home itself",
+        ),
+        pytest.param(
+            {"modules/other/absent.md": ".claude/rules/absent.md"},
+            "module other ships modules/other/absent.md, which git does not track",
+            id="untracked",
+        ),
+    ],
+)
+def test_the_kit_check_fails_on_a_module_source_out_of_place(
+    module_kit: Path,
+    ship: dict[str, str],
+    message: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    write(module_kit, {"modules/other/kept.md": "kept\n"})
+    assert with_module(module_kit, module_toml("other", ship)) == 1
+    assert message in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("destination", "message"),
+    [
+        pytest.param(".claude/hooks/hook.py", "A module lands only in", id="hook"),
+        pytest.param(".github/workflows/x.yml", "A module lands only in", id="caller"),
+        pytest.param(".claude/settings.json", "A module lands only in", id="settings"),
+        pytest.param("CLAUDE.md", "A module lands only in", id="a repository's file"),
+        pytest.param("pyproject.toml", "A module lands only in", id="the project file"),
+        pytest.param(".claude/agents/x.md", "A module lands only in", id="another client dir"),
+        pytest.param(".claude/skills/loose.md", "A module lands only in", id="skill without dir"),
+        pytest.param(".claude/rules/x.py", "A module lands only in", id="rule not markdown"),
+        pytest.param("scripts/agent_kit.py", "which the core ships", id="core file"),
+        pytest.param(".claude/skills/demo/x.py", "which the core ships", id="core directory"),
+        pytest.param(".claude/rules/stack.md", "where module stack lands too", id="two modules"),
+    ],
+)
+def test_the_kit_check_fails_on_a_module_landing_where_no_module_may(
+    module_kit: Path,
+    destination: str,
+    message: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    write(module_kit, {"modules/other/hook.py": "print('hook')\n"})
+    assert (
+        with_module(module_kit, module_toml("other", {"modules/other/hook.py": destination})) == 1
+    )
+    err = capsys.readouterr().err
+    assert f"module other lands modules/other/hook.py on {destination}" in err
+    assert message in err
+
+
+@pytest.mark.parametrize(
+    "destination",
+    [".claude/skills/other/SKILL.md", ".claude/rules/nested/other.md", "scripts/other/run.py"],
+)
+def test_the_kit_check_passes_a_module_landing_where_a_module_may(
+    module_kit: Path, destination: str
+) -> None:
+    write(module_kit, {"modules/other/file": "x\n"})
+    assert with_module(module_kit, module_toml("other", {"modules/other/file": destination})) == 0
+
+
+def test_the_kit_check_fails_on_a_module_directory_no_table_names(
+    module_kit: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(module_kit, {"modules/orphan/SKILL.md": "x\n"})
+    git(module_kit, "add", "-A")
+    assert check(module_kit) == 1
+    assert "modules/orphan/ has no [modules.orphan] table" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("table", "message"),
+    [
+        pytest.param(
+            module_toml("Stack_2", MODULE_SHIP), "is not a module name", id="name not kebab"
+        ),
+        pytest.param(
+            module_toml("other", MODULE_SHIP, '"""one\ntwo"""'), "expected one line", id="two lines"
+        ),
+        pytest.param(module_toml("other", MODULE_SHIP, '""'), "expected one line", id="empty"),
+        pytest.param(
+            "\n[modules.other]\ndescription = 'x'\n", "has no [modules.other.ship]", id="no ship"
+        ),
+        pytest.param(
+            module_toml("other", MODULE_SHIP).replace("description", "suggest = []\ndescription"),
+            "has suggest; it takes description and ship",
+            id="unknown key",
+        ),
+        pytest.param("\nmodules = 3\n", "expected [modules.<name>] tables", id="not a table"),
+    ],
+)
+def test_the_kit_check_fails_on_a_malformed_module_table(
+    module_kit: Path, table: str, message: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(module_kit, {MANIFEST: table.lstrip("\n") + MANIFEST_TEXT})
+    git(module_kit, "add", "-A")
+    assert check(module_kit) == 1
+    assert message in capsys.readouterr().err
