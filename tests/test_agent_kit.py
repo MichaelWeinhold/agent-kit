@@ -262,6 +262,31 @@ def test_sync_refuses_the_kit_itself(kit: Path, capsys: pytest.CaptureFixture[st
     assert "cannot sync into itself" in capsys.readouterr().err
 
 
+def test_sync_run_in_a_taking_repository_names_a_kit_clone_at_its_tag(
+    kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert sync(kit, target) == 0
+    capsys.readouterr()
+    assert sync(target, target) == 2
+    err = capsys.readouterr().err
+    assert "cannot sync into itself" not in err
+    assert f"{target} takes the kit at v1.0.0" in err
+    assert "a clean kit clone at v1.0.0" in err
+    assert "--kit" in err
+
+
+def test_check_names_a_kit_clone_at_the_tag_for_a_missing_file(
+    kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert sync(kit, target) == 0
+    (target / "AGENTS.md").unlink()
+    capsys.readouterr()
+    assert check(target) == 1
+    err = capsys.readouterr().err
+    assert "AGENTS.md is missing" in err
+    assert "a clean kit clone at v1.0.0" in err
+
+
 def test_a_manifest_must_ship_its_own_checker(
     kit: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
