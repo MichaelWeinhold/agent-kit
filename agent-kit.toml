@@ -44,5 +44,6 @@ callers = [
 "scripts/check_pr_closes.py" = "scripts/check_pr_closes.py"
 "scripts/close_finished_parent.py" = "scripts/close_finished_parent.py"
 "scripts/kit_settings.py" = "scripts/kit_settings.py"
+"scripts/merge_gate.py" = "scripts/merge_gate.py"
 "scripts/next_issue.py" = "scripts/next_issue.py"
 "scripts/run_checks.py" = "scripts/run_checks.py"
