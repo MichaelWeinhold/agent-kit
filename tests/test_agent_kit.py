@@ -838,6 +838,11 @@ def test_the_kit_check_fails_on_a_module_source_out_of_place(
         pytest.param("scripts/agent_kit.py", "which the core ships", id="core file"),
         pytest.param(".claude/skills/demo/x.py", "which the core ships", id="core directory"),
         pytest.param(".claude/rules/stack.md", "where module stack lands too", id="two modules"),
+        pytest.param("docs/agent-kit/stack/x.md", "A module lands only in", id="another's copies"),
+        pytest.param("docs/agent-kit/other", "A module lands only in", id="the copies folder"),
+        pytest.param("docs/agent-kit/x.md", "A module lands only in", id="beside the copies"),
+        pytest.param("docs/agent-kit/CLAUDE.md", "A module lands only in", id="core claude"),
+        pytest.param("docs/reference/x.md", "A module lands only in", id="a repository's docs"),
     ],
 )
 def test_the_kit_check_fails_on_a_module_landing_where_no_module_may(
@@ -864,6 +869,140 @@ def test_the_kit_check_passes_a_module_landing_where_a_module_may(
 ) -> None:
     write(module_kit, {"modules/other/file": "x\n"})
     assert with_module(module_kit, module_toml("other", {"modules/other/file": destination})) == 0
+
+
+COPY = "owner-guides/guides/forms.md"
+COPY_TEXT = "**Don't** nest a form.\n"
+CHANGED = "**Don't** nest forms.\n"
+PINNED = "a" * 40
+
+
+def file_table(copy: str, hashed: str, **changes: str) -> str:
+    fields = {"path": copy, "repository": "owner/guides", "commit": PINNED, "sha256": hashed}
+    fields.update(changes)
+    return "[[file]]\n" + "".join(f'{key} = "{value}"\n' for key, value in fields.items()) + "\n"
+
+
+def with_copies(kit: Path, files: dict[str, str]) -> int:
+    write(kit, {f"modules/other/docs/{name}": text for name, text in files.items()})
+    ship = {"modules/other/docs": "docs/agent-kit/other"}
+    return with_module(kit, module_toml("other", ship))
+
+
+def recorded_copy(**changes: str) -> dict[str, str]:
+    return {COPY: COPY_TEXT, "sources.toml": file_table(COPY, sha256(COPY_TEXT), **changes)}
+
+
+def test_the_kit_check_passes_copies_held_to_their_sources(module_kit: Path) -> None:
+    assert with_copies(module_kit, recorded_copy()) == 0
+
+
+@pytest.mark.parametrize(
+    ("files", "message"),
+    [
+        pytest.param(
+            {**recorded_copy(), COPY: CHANGED},
+            f"modules/other/docs/{COPY} hashes to {sha256(CHANGED)}, "
+            f"and modules/other/docs/sources.toml records {sha256(COPY_TEXT)}",
+            id="a changed copy",
+        ),
+        pytest.param(
+            {**recorded_copy(), "owner-guides/LICENSE": "MIT\n"},
+            "module other lands modules/other/docs/owner-guides/LICENSE on "
+            "docs/agent-kit/other/owner-guides/LICENSE, which modules/other/docs/sources.toml "
+            "does not name",
+            id="a copy with no entry",
+        ),
+        pytest.param(
+            {
+                **recorded_copy(),
+                "sources.toml": file_table(COPY, sha256(COPY_TEXT))
+                + file_table("owner-guides/gone.md", sha256("gone\n")),
+            },
+            "modules/other/docs/sources.toml names owner-guides/gone.md, which module other "
+            "does not land",
+            id="an entry with no copy",
+        ),
+        pytest.param(
+            {COPY: COPY_TEXT},
+            "module other lands copies in docs/agent-kit/other/ and no "
+            "docs/agent-kit/other/sources.toml",
+            id="no sources.toml",
+        ),
+        pytest.param(
+            recorded_copy(commit="f86bda7"),
+            "modules/other/docs/sources.toml [[file]] 1 commit is 'f86bda7', expected a full "
+            "commit SHA",
+            id="a short commit",
+        ),
+        pytest.param(
+            recorded_copy(repository="guides"),
+            "[[file]] 1 repository is 'guides', expected owner/name",
+            id="no owner",
+        ),
+        pytest.param(
+            recorded_copy(sha256="abc"),
+            "[[file]] 1 sha256 is 'abc', expected a SHA-256",
+            id="a short hash",
+        ),
+        pytest.param(
+            recorded_copy(path="../outside.md"),
+            "[[file]] 1 path '../outside.md' is not a path inside the repository",
+            id="a path outside",
+        ),
+        pytest.param(
+            recorded_copy(licence="MIT"),
+            "[[file]] 1 is {",
+            id="an unknown key",
+        ),
+        pytest.param(
+            {**recorded_copy(), "sources.toml": file_table(COPY, sha256(COPY_TEXT)) * 2},
+            f"modules/other/docs/sources.toml names {COPY} twice",
+            id="an entry twice",
+        ),
+        pytest.param(
+            {**recorded_copy(), "sources.toml": 'note = "x"\n'},
+            "modules/other/docs/sources.toml holds no [[file]] tables",
+            id="no file tables",
+        ),
+        pytest.param(
+            {**recorded_copy(), "sources.toml": "[[file]\n"},
+            "modules/other/docs/sources.toml cannot be read",
+            id="not toml",
+        ),
+    ],
+)
+def test_the_kit_check_fails_on_a_copy_its_sources_do_not_hold(
+    module_kit: Path,
+    files: dict[str, str],
+    message: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert with_copies(module_kit, files) == 1
+    assert message in capsys.readouterr().err
+
+
+def test_sync_lands_a_module_s_copies_and_check_holds_them_by_the_lock(
+    module_kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert with_copies(module_kit, recorded_copy()) == 0
+    commit(module_kit, "v1.2.0")
+    choose(target, "other")
+    assert sync(module_kit, target) == 0
+    landed = target / "docs/agent-kit/other"
+    assert (landed / COPY).read_text(encoding="utf-8") == COPY_TEXT
+    assert (landed / "sources.toml").is_file()
+    lock = tomllib.loads((target / LOCK).read_text(encoding="utf-8"))
+    assert f"docs/agent-kit/other/{COPY}" in lock["files"]
+    assert "docs/agent-kit/other" in lock["directories"]
+    assert check(target) == 0
+    (landed / COPY).write_text("edited\n", encoding="utf-8")
+    write(target, {"docs/agent-kit/other/extra.md": "mine\n"})
+    capsys.readouterr()
+    assert check(target) == 1
+    err = capsys.readouterr().err
+    assert f"docs/agent-kit/other/{COPY} is edited" in err
+    assert "docs/agent-kit/other/extra.md is unlisted in docs/agent-kit/other" in err
 
 
 def test_the_kit_check_fails_on_a_module_directory_no_table_names(
