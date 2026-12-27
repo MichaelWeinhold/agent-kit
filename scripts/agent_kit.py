@@ -597,6 +597,12 @@ def sync(kit: Path, target: Path, untagged: bool) -> str:
     kit = repository_root(kit)
     target = repository_root(target)
     if target == kit:
+        if (kit / LOCK).exists() and not (kit / MANIFEST).exists():
+            lock = read_lock(kit)
+            raise CannotRunError(
+                f"{kit} takes the kit at {at(lock)} and cannot sync from itself. Run "
+                f"`{RUN} sync {kit}` from {resync(lock)}, or pass --kit <that clone>."
+            )
         raise CannotRunError("the kit cannot sync into itself")
     tag, commit = version(kit, untagged)
     done = install(Source(kit, commit), target, tag, chosen_modules(target))
@@ -624,12 +630,18 @@ def module_list_problems(root: Path, lock: Lock) -> list[str]:
     ]
 
 
+def resync(lock: Lock) -> str:
+    return f"a clean kit clone at {lock.tag or lock.commit[:12]}"
+
+
 def lock_problems(root: Path, lock: Lock) -> list[str]:
     found: list[str] = []
     for path, hashed in lock.files.items():
         located = inside(root, path)
         if not located.is_file():
-            found.append(f"{path} is missing; run sync, never restore it by hand")
+            found.append(
+                f"{path} is missing; run sync from {resync(lock)}, never restore it by hand"
+            )
         elif digest(located.read_bytes()) != hashed:
             found.append(f"{path} is edited; make the change in the kit and sync it back")
     for directory in lock.directories:
@@ -654,7 +666,9 @@ def caller_problems(root: Path, lock: Lock) -> list[str]:
     for caller in lock.calls.callers:
         located = inside(root, caller)
         if not located.is_file():
-            found.append(f"{caller} is missing; run sync, never restore it by hand")
+            found.append(
+                f"{caller} is missing; run sync from {resync(lock)}, never restore it by hand"
+            )
         elif uses.search(located.read_text(encoding="utf-8")) is None:
             found.append(f"{caller} calls no workflow of {lock.calls.repository}; run sync")
     for path in workflow_files(root):
@@ -870,6 +884,10 @@ def listing(root: Path, url: str) -> Report:
     return Report(tuple(lines), data, tuple(problems))
 
 
+def command_name(on: bool) -> str:
+    return "enable" if on else "disable"
+
+
 def switch(root: Path, name: str, on: bool, url: str) -> Report:
     root = repository_root(root)
     lock, kit = locked_kit(root, url)
@@ -886,13 +904,25 @@ def switch(root: Path, name: str, on: bool, url: str) -> Report:
         if on
         else tuple(module for module in chosen if module != name)
     )
+    if edited := [
+        path
+        for path, hashed in lock.files.items()
+        if (located := inside(root, path)).is_file() and digest(located.read_bytes()) != hashed
+    ]:
+        raise ProblemError(
+            "\n".join(
+                f"{path} is edited, and {command_name(on)} would overwrite it" for path in edited
+            )
+            + "\nNothing was written. Make the change in the kit, or undo it with "
+            "`git checkout -- <path>`, then run the command again."
+        )
     project = project_text(root, wanted) if wanted != chosen else None
     done = install(kit, root, lock.tag, wanted)
     written = list(done.written)
     if project is not None:
         (root / PROJECT).write_text(project, encoding="utf-8")
         written.append(PurePosixPath(PROJECT))
-    command = "enable" if on else "disable"
+    command = command_name(on)
     changed = bool(written or done.removed)
     state = "enabled" if on else "disabled"
     summary = (

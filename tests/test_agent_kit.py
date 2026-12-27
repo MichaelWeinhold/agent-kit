@@ -262,6 +262,31 @@ def test_sync_refuses_the_kit_itself(kit: Path, capsys: pytest.CaptureFixture[st
     assert "cannot sync into itself" in capsys.readouterr().err
 
 
+def test_sync_run_in_a_taking_repository_names_a_kit_clone_at_its_tag(
+    kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert sync(kit, target) == 0
+    capsys.readouterr()
+    assert sync(target, target) == 2
+    err = capsys.readouterr().err
+    assert "cannot sync into itself" not in err
+    assert f"{target} takes the kit at v1.0.0" in err
+    assert "a clean kit clone at v1.0.0" in err
+    assert "--kit" in err
+
+
+def test_check_names_a_kit_clone_at_the_tag_for_a_missing_file(
+    kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert sync(kit, target) == 0
+    (target / "AGENTS.md").unlink()
+    capsys.readouterr()
+    assert check(target) == 1
+    err = capsys.readouterr().err
+    assert "AGENTS.md is missing" in err
+    assert "a clean kit clone at v1.0.0" in err
+
+
 def test_a_manifest_must_ship_its_own_checker(
     kit: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -1013,6 +1038,44 @@ def test_a_switch_already_in_place_exits_0_and_changes_nothing(
     assert after == before
     assert cli(taken, module_kit, command, "stack") == 0
     assert f"stack is {command}d at v1.1.0" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("command", "edited"),
+    [
+        pytest.param("enable", "AGENTS.md", id="enable over an edited core file"),
+        pytest.param("enable", ".claude/rules/stack.md", id="enable over an edited module file"),
+        pytest.param("disable", "AGENTS.md", id="disable over an edited core file"),
+        pytest.param("disable", ".claude/rules/stack.md", id="disable over an edited module file"),
+    ],
+)
+def test_a_switch_refuses_while_a_locked_file_is_edited_and_writes_nothing(
+    module_kit: Path,
+    taken: Path,
+    command: str,
+    edited: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert cli(taken, module_kit, "enable", "stack") == 0
+    commit(taken)
+    write(taken, {edited: "work in progress\n"})
+    before = {
+        path: path.read_bytes()
+        for path in taken.rglob("*")
+        if ".git" not in path.parts and path.is_file()
+    }
+    capsys.readouterr()
+    assert cli(taken, module_kit, command, "stack", "--json") == 1
+    captured = capsys.readouterr()
+    report = json.loads(captured.out)
+    assert f"{edited} is edited" in report["problems"][0]
+    assert f"{edited} is edited" in captured.err
+    after = {
+        path: path.read_bytes()
+        for path in taken.rglob("*")
+        if ".git" not in path.parts and path.is_file()
+    }
+    assert after == before
 
 
 def test_enable_of_a_module_the_kit_lacks_names_the_listing_command(
