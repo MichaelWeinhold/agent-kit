@@ -1,6 +1,6 @@
 # 23. An agent acts only on issues and pull requests the operator's account or Dependabot wrote
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-27
 - **Issue:** #154
 
