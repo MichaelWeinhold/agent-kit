@@ -57,7 +57,7 @@ check` fails on any shipped file that was edited, removed or added to, with no n
 | `.claude/skills/` | `feature-lifecycle`, `grooming-an-issue`, `picking-the-next-issue`, `writing-an-adr`, `rolling-out-a-release` |
 | `.claude/rules/` | how instruction text is written; the pipeline; the tests |
 | `.claude/hooks/` | the commit guard, the edit guard, the pre-push checks and the Python formatter |
-| `agent-kit.toml`, `scripts/agent_kit.py` | what a taking repository receives; `sync` writes it at a tag with a lock, `check` fails on drift |
+| `agent-kit.toml`, `scripts/agent_kit.py` | what a taking repository receives; `sync` writes it at a tag with a lock, `check` fails on drift, and `modules`, `enable` and `disable` list and switch a module at the locked commit |
 | `scripts/` | the checks behind every gate, issue claiming and release tagging, each in the standard library |
 | `.github/workflows/` | `checks.yml` and its entry points, `production.yml`, and the four reusable gates with their `kit-` callers |
 | `docs/adr/` | every decision, what it rejected, and what would reopen it |

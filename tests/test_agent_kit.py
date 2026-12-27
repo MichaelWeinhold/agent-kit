@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import subprocess
 import tomllib
@@ -9,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_kit import LOCK, MANIFEST, main, payload
+from agent_kit import LOCK, MANIFEST, Source, main, payload
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 ITSELF = "scripts/agent_kit.py"
@@ -313,7 +314,7 @@ def test_this_repository_manifest_holds(capsys: pytest.CaptureFixture[str]) -> N
 
 def test_this_repository_ships_every_adr_into_the_kit_adr_directory() -> None:
     listed = git(REPO_ROOT, "ls-files", "docs/adr").splitlines()
-    shipped = {str(file.source): str(file.destination) for file in payload(REPO_ROOT).files}
+    shipped = {str(file.source): str(file.destination) for file in payload(Source(REPO_ROOT)).files}
     assert "docs/adr/template.md" in listed
     assert {name: shipped.get(name) for name in listed} == {
         name: name.replace("docs/adr/", "docs/agent-kit/adr/") for name in listed
@@ -323,7 +324,7 @@ def test_this_repository_ships_every_adr_into_the_kit_adr_directory() -> None:
 def test_writing_an_adr_names_the_template_where_the_kit_and_a_taking_repository_have_it() -> None:
     skill = (REPO_ROOT / ".claude/skills/writing-an-adr/SKILL.md").read_text(encoding="utf-8")
     named = {f"{folder}template.md" for folder in re.findall(r"`([\w./-]*adr/)", skill)}
-    landed = {file.destination.as_posix() for file in payload(REPO_ROOT).files}
+    landed = {file.destination.as_posix() for file in payload(Source(REPO_ROOT)).files}
     assert any((REPO_ROOT / name).is_file() for name in named)
     assert named & landed, f"step 2 names {sorted(named)}, and sync lands none of them"
 
@@ -785,8 +786,7 @@ def test_dropping_a_module_fails_check_until_sync_removes_its_files(
     assert check(target) == 1
     err = capsys.readouterr().err
     assert "modules in pyproject.toml lists none, and agent-kit.lock has stack" in err
-    assert "scripts/agent_kit.py sync" in err
-    assert "at v1.1.0" in err
+    assert "Run `uv run python scripts/agent_kit.py disable stack`" in err
     assert sync(module_kit, target) == 0
     assert not (target / ".claude/skills/building").exists()
     assert not (target / ".claude/rules").exists()
@@ -887,3 +887,271 @@ def test_sync_takes_over_a_file_that_already_matches(module_kit: Path, target: P
     write(target, {"AGENTS.md": KIT_FILES["AGENTS.md"]})
     assert sync(module_kit, target) == 0
     assert check(target) == 0
+
+
+PROJECT_TEXT = '[project]\nname = "taker"\n\n[tool.agent-kit]\nmanifests = ["pyproject.toml"]\n'
+
+
+@pytest.fixture
+def taken(module_kit: Path, target: Path) -> Path:
+    write(target, {"pyproject.toml": PROJECT_TEXT})
+    assert sync(module_kit, target) == 0
+    commit(target)
+    write(module_kit, {"modules/stack/rules/stack.md": "moved on\n"})
+    commit(module_kit, "v1.2.0")
+    return target
+
+
+def cli(target: Path, kit: Path | str, *arguments: str) -> int:
+    url = kit if isinstance(kit, str) else f"file://{kit}"
+    return main(["agent_kit.py", *arguments, "--root", str(target), "--kit-url", url])
+
+
+def as_json(capsys: pytest.CaptureFixture[str]) -> dict[str, object]:
+    loaded = json.loads(capsys.readouterr().out)
+    assert isinstance(loaded, dict)
+    return loaded
+
+
+def listed_modules(target: Path) -> object:
+    return tomllib.loads((target / "pyproject.toml").read_text(encoding="utf-8"))["tool"][
+        "agent-kit"
+    ].get("modules")
+
+
+def test_modules_lists_each_module_of_the_locked_commit_and_whether_it_is_on(
+    module_kit: Path, taken: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    capsys.readouterr()
+    assert cli(taken, module_kit, "modules") == 0
+    out = capsys.readouterr().out
+    assert "agent-kit v1.1.0" in out
+    assert "off  stack  A stack." in out
+    assert cli(taken, module_kit, "modules", "--json") == 0
+    assert as_json(capsys) == {
+        "command": "modules",
+        "tag": "v1.1.0",
+        "commit": git(module_kit, "rev-parse", "v1.1.0"),
+        "modules": [
+            {"name": "stack", "description": "A stack.", "enabled": False, "locked": False}
+        ],
+        "problems": [],
+    }
+
+
+def test_reading_the_locked_commit_changes_no_branch_file_or_fetch_head(
+    module_kit: Path, taken: Path
+) -> None:
+    head = git(taken, "rev-parse", "HEAD")
+    branches = git(taken, "branch", "--all")
+    assert cli(taken, module_kit, "modules") == 0
+    assert git(taken, "rev-parse", "HEAD") == head
+    assert git(taken, "branch", "--all") == branches
+    assert git(taken, "status", "--porcelain") == ""
+    assert not (taken / ".git/FETCH_HEAD").exists()
+
+
+def test_enable_writes_the_module_at_the_locked_commit_and_keeps_the_version(
+    module_kit: Path, taken: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    locked = tomllib.loads((taken / LOCK).read_text(encoding="utf-8"))
+    capsys.readouterr()
+    assert cli(taken, module_kit, "enable", "stack") == 0
+    assert "enabled stack at v1.1.0" in capsys.readouterr().out
+    assert (taken / ".claude/rules/stack.md").read_text(encoding="utf-8") == MODULE_FILES[
+        "modules/stack/rules/stack.md"
+    ]
+    assert (taken / ".claude/skills/building/references/more.md").is_file()
+    lock = tomllib.loads((taken / LOCK).read_text(encoding="utf-8"))
+    assert (lock["tag"], lock["commit"]) == (locked["tag"], locked["commit"])
+    assert lock["modules"] == ["stack"]
+    assert listed_modules(taken) == ["stack"]
+    project = tomllib.loads((taken / "pyproject.toml").read_text(encoding="utf-8"))
+    assert project["project"] == {"name": "taker"}
+    assert project["tool"]["agent-kit"]["manifests"] == ["pyproject.toml"]
+    assert check(taken) == 0
+
+
+def test_disable_removes_the_module_and_its_list_entry(
+    module_kit: Path, taken: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli(taken, module_kit, "enable", "stack") == 0
+    capsys.readouterr()
+    assert cli(taken, module_kit, "disable", "stack", "--json") == 0
+    report = as_json(capsys)
+    assert report["changed"] is True
+    assert report["modules"] == []
+    assert ".claude/rules/stack.md" in str(report["removed"])
+    assert not (taken / ".claude/skills/building").exists()
+    assert not (taken / ".claude/rules").exists()
+    assert listed_modules(taken) == []
+    assert check(taken) == 0
+
+
+@pytest.mark.parametrize("command", ["enable", "disable"])
+def test_a_switch_already_in_place_exits_0_and_changes_nothing(
+    module_kit: Path, taken: Path, command: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    if command == "enable":
+        assert cli(taken, module_kit, "enable", "stack") == 0
+    before = {
+        path: path.read_bytes()
+        for path in taken.rglob("*")
+        if ".git" not in path.parts and path.is_file()
+    }
+    capsys.readouterr()
+    assert cli(taken, module_kit, command, "stack", "--json") == 0
+    report = as_json(capsys)
+    assert report["changed"] is False
+    assert report["written"] == report["removed"] == report["problems"] == []
+    after = {
+        path: path.read_bytes()
+        for path in taken.rglob("*")
+        if ".git" not in path.parts and path.is_file()
+    }
+    assert after == before
+    assert cli(taken, module_kit, command, "stack") == 0
+    assert f"stack is {command}d at v1.1.0" in capsys.readouterr().out
+
+
+def test_enable_of_a_module_the_kit_lacks_names_the_listing_command(
+    module_kit: Path, taken: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    capsys.readouterr()
+    assert cli(taken, module_kit, "enable", "firebase", "--json") == 1
+    captured = capsys.readouterr()
+    report = json.loads(captured.out)
+    assert report["command"] == "enable"
+    assert "has no module firebase; its modules are: stack" in report["problems"][0]
+    assert "scripts/agent_kit.py modules`" in captured.err
+    assert listed_modules(taken) is None
+
+
+def test_disable_drops_a_listed_name_the_kit_lacks(
+    module_kit: Path, taken: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(taken, {"pyproject.toml": PROJECT_TEXT + 'modules = ["gone"]\n'})
+    capsys.readouterr()
+    assert cli(taken, module_kit, "modules") == 1
+    assert "`uv run python scripts/agent_kit.py disable gone`" in capsys.readouterr().err
+    assert cli(taken, module_kit, "enable", "stack") == 1
+    assert "Run `uv run python scripts/agent_kit.py disable gone`" in capsys.readouterr().err
+    assert cli(taken, module_kit, "disable", "gone") == 0
+    assert listed_modules(taken) == []
+    assert check(taken) == 0
+
+
+def test_enable_refuses_to_overwrite_a_repository_file_and_writes_nothing(
+    module_kit: Path, taken: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(taken, {".claude/rules/stack.md": OWN})
+    locked = (taken / LOCK).read_bytes()
+    capsys.readouterr()
+    assert cli(taken, module_kit, "enable", "stack") == 1
+    assert "sync would overwrite .claude/rules/stack.md" in capsys.readouterr().err
+    assert (taken / ".claude/rules/stack.md").read_text(encoding="utf-8") == OWN
+    assert (taken / LOCK).read_bytes() == locked
+    assert listed_modules(taken) is None
+
+
+def test_a_failed_fetch_exits_2_and_writes_nothing(
+    module_kit: Path, taken: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    locked = (taken / LOCK).read_bytes()
+    capsys.readouterr()
+    missing = f"file://{tmp_path / 'absent'}"
+    assert cli(taken, missing, "enable", "stack", "--json") == 2
+    captured = capsys.readouterr()
+    assert "could not be fetched from" in json.loads(captured.out)["problems"][0]
+    assert "pass --kit-url" in captured.err
+    assert (taken / LOCK).read_bytes() == locked
+    assert listed_modules(taken) is None
+
+
+def test_a_commit_already_fetched_needs_no_network(
+    module_kit: Path, taken: Path, tmp_path: Path
+) -> None:
+    assert cli(taken, module_kit, "modules") == 0
+    assert cli(taken, f"file://{tmp_path / 'absent'}", "enable", "stack") == 0
+
+
+def test_the_kit_is_fetched_from_the_repository_the_lock_names(
+    calling_kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert sync(calling_kit, target) == 0
+    git(
+        target,
+        "config",
+        f"url.file://{calling_kit}.insteadOf",
+        f"https://github.com/{KIT_REPOSITORY}.git",
+    )
+    capsys.readouterr()
+    assert main(["agent_kit.py", "modules", "--root", str(target)]) == 0
+    assert "agent-kit v1.1.0" in capsys.readouterr().out
+
+
+def test_a_lock_naming_no_repository_needs_a_kit_url(
+    module_kit: Path, taken: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    capsys.readouterr()
+    assert main(["agent_kit.py", "modules", "--root", str(taken)]) == 2
+    assert "names no kit repository" in capsys.readouterr().err
+
+
+def test_the_kit_enables_no_module_for_itself(
+    module_kit: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli(module_kit, module_kit, "enable", "stack") == 2
+    assert "enables no module for itself" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "project",
+    [
+        pytest.param("", id="an empty project file"),
+        pytest.param('[project]\nname = "taker"', id="no table, no newline"),
+        pytest.param(PROJECT_TEXT, id="table without the key"),
+        pytest.param(
+            PROJECT_TEXT + 'modules = [\n  "old",  # a ] in a comment\n]\n\n[tool.ruff]\nx = 1\n',
+            id="multi-line value and a later table",
+        ),
+    ],
+)
+def test_enable_writes_the_list_into_any_project_shape(
+    module_kit: Path, taken: Path, project: str
+) -> None:
+    write(taken, {"pyproject.toml": project})
+    if "old" in project:
+        assert cli(taken, module_kit, "disable", "old") == 0
+        assert listed_modules(taken) == []
+    assert cli(taken, module_kit, "enable", "stack") == 0
+    loaded = tomllib.loads((taken / "pyproject.toml").read_text(encoding="utf-8"))
+    assert loaded["tool"]["agent-kit"]["modules"] == ["stack"]
+    if "name" in project:
+        assert loaded["project"] == {"name": "taker"}
+    if "ruff" in project:
+        assert loaded["tool"]["ruff"] == {"x": 1}
+    assert check(taken) == 0
+
+
+def test_a_project_shape_it_cannot_edit_is_named_and_left_alone(
+    module_kit: Path, taken: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    dotted = '[tool]\nagent-kit.manifests = ["pyproject.toml"]\n'
+    write(taken, {"pyproject.toml": dotted})
+    capsys.readouterr()
+    assert cli(taken, module_kit, "enable", "stack") == 1
+    assert 'Set its modules to ["stack"] by hand' in capsys.readouterr().err
+    assert (taken / "pyproject.toml").read_text(encoding="utf-8") == dotted
+    assert not (taken / ".claude/rules/stack.md").exists()
+
+
+def test_check_names_enable_for_a_module_listed_and_never_written(
+    module_kit: Path, taken: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(taken, {"pyproject.toml": PROJECT_TEXT + 'modules = ["stack"]\n'})
+    capsys.readouterr()
+    assert check(taken) == 1
+    assert "Run `uv run python scripts/agent_kit.py enable stack`" in capsys.readouterr().err
+    assert cli(taken, module_kit, "enable", "stack") == 0
+    assert check(taken) == 0
