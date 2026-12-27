@@ -19,6 +19,7 @@ GIT: Final = "git"
 MANIFEST: Final = "agent-kit.toml"
 LOCK: Final = "agent-kit.lock"
 ITSELF: Final = PurePosixPath("scripts/agent_kit.py")
+LEFT_OUT: Final = "evals"
 KIT_ROOT: Final = Path(__file__).resolve().parents[1]
 COMMIT: Final = re.compile(r"^[0-9a-f]{40}$")
 DIGEST: Final = re.compile(r"^[0-9a-f]{64}$")
@@ -283,7 +284,11 @@ def files_of(kit: Source, entry: Shipped) -> list[Shipped]:
     found = kit.files(entry.source)
     if found == [entry.source]:
         return [entry]
-    return [Shipped(name, entry.destination / name.relative_to(entry.source)) for name in found]
+    return [
+        Shipped(name, entry.destination / inner)
+        for name in found
+        if LEFT_OUT not in (inner := name.relative_to(entry.source)).parts[:-1]
+    ]
 
 
 def payload(kit: Source, enabled: Iterable[Shipped] = ()) -> Payload:
@@ -771,8 +776,9 @@ def fetch(root: Path, lock: Lock, url: str) -> None:
             env=NO_PROMPT,
         )
     except CannotRunError as error:
+        reason = str(error).rstrip(".")
         raise CannotRunError(
-            f"the kit at {lock.commit} could not be fetched from {url}: {error}. Check the "
+            f"the kit at {lock.commit} could not be fetched from {url}: {reason}. Check the "
             "network and run the command again, or pass --kit-url <a clone URL of the kit>."
         ) from error
     if not present(root, lock.commit):

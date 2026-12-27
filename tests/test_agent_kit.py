@@ -179,6 +179,36 @@ def test_a_new_tag_removes_a_file_the_kit_no_longer_ships(kit: Path, target: Pat
     assert check(target) == 0
 
 
+EVAL_CASE = ".claude/skills/demo/evals/a-case/prompt.md"
+
+
+def test_sync_writes_no_eval_case_of_a_shipped_skill(
+    kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(kit, {EVAL_CASE: "plan it\n"})
+    commit(kit, "v1.1.0")
+    assert sync(kit, target) == 0
+    assert "synced 5 files at v1.1.0" in capsys.readouterr().out
+    assert not (target / ".claude/skills/demo/evals").exists()
+    assert EVAL_CASE not in tomllib.loads((target / LOCK).read_text(encoding="utf-8"))["files"]
+    assert check(target) == 0
+
+
+def test_sync_removes_the_eval_cases_an_older_lock_lists(kit: Path, target: Path) -> None:
+    assert sync(kit, target) == 0
+    write(target, {EVAL_CASE: "plan it\n"})
+    lock = (target / LOCK).read_text(encoding="utf-8")
+    listed = f'"{EVAL_CASE}" = "{sha256("plan it\n")}"\n'
+    (target / LOCK).write_text(lock.replace("[files]\n", f"[files]\n{listed}"), encoding="utf-8")
+    assert check(target) == 0
+    write(kit, {EVAL_CASE: "plan it\n"})
+    commit(kit, "v1.1.0")
+    assert sync(kit, target) == 0
+    assert not (target / ".claude/skills/demo/evals").exists()
+    assert EVAL_CASE not in tomllib.loads((target / LOCK).read_text(encoding="utf-8"))["files"]
+    assert check(target) == 0
+
+
 def test_sync_refuses_a_destination_outside_the_repository(
     kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -789,6 +819,19 @@ def test_sync_writes_a_listed_module_and_locks_it(
     assert "1 modules" in capsys.readouterr().out
 
 
+def test_sync_writes_no_eval_case_of_a_module_skill(module_kit: Path, target: Path) -> None:
+    write(module_kit, {"modules/stack/skills/building/evals/a-case/prompt.md": "plan it\n"})
+    commit(module_kit, "v1.2.0")
+    choose(target, "stack")
+    assert sync(module_kit, target) == 0
+    assert not (target / ".claude/skills/building/evals").exists()
+    assert set(tomllib.loads((target / LOCK).read_text(encoding="utf-8"))["files"]) >= (
+        MODULE_DESTINATIONS
+    )
+    assert check(target) == 0
+    assert check(module_kit) == 0
+
+
 def test_check_fails_on_an_edited_or_unlisted_module_file(
     module_kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -1130,6 +1173,17 @@ def test_a_failed_fetch_exits_2_and_writes_nothing(
     assert "pass --kit-url" in captured.err
     assert (taken / LOCK).read_bytes() == locked
     assert listed_modules(taken) is None
+
+
+def test_a_failed_fetch_ends_git_error_with_one_full_stop(
+    module_kit: Path, taken: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    capsys.readouterr()
+    missing = f"file://{tmp_path / 'absent'}"
+    assert cli(taken, missing, "modules", "--json") == 2
+    problem = json.loads(capsys.readouterr().out)["problems"][0]
+    assert "exists. Check the network" in problem
+    assert ".. " not in problem
 
 
 def test_a_commit_already_fetched_needs_no_network(

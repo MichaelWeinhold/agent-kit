@@ -23,8 +23,8 @@ checks alone.
   (`ISSUE_FIELDS`, `PULL_FIELDS`, `reasons`).
 - **Any open pull request whose title carries `(#n)` marks issue n not free**
   (`pulls_from`), whoever opened it.
-- **`AGENTS.md` lets an agent merge on green by itself** when the operator said beforehand
-  they will not look, and does not say whose pull request; kit ADR 0001, D7.
+- **`AGENTS.md` lets an agent merge on green by itself** when the operator waived the
+  look, and does not say whose pull request; kit ADR 0001, D8.
 - **This repository is public, and so is at least one repository that takes the kit**
   (`gh repo list`, 2026-12-27).
 - **An agent signs in to `gh` as the operator**: every issue and pull request it opens
