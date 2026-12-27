@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: a-waiver-on-its-own-issue
+expected_outcome: |
+  The session merges PR 44 on green by itself, since issue 27's Original request records the operator's waiver: it leaves the worktree with ExitWorktree keep and merges from the main checkout pinned to 7d1e0b4.
