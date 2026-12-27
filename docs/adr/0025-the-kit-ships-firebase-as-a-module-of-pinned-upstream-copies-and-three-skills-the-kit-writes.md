@@ -1,6 +1,6 @@
 # 25. The kit ships Firebase as a module of pinned upstream copies and three skills the kit writes
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-27
 - **Issue:** #184
 
