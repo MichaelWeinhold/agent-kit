@@ -1130,3 +1130,30 @@ def test_a_module_file_citing_an_adr_bare_fails(tmp_path: Path) -> None:
     root = module_tree(tmp_path)
     module_rule(root, SCOPED + "→ ADR 0022, D6.\n")
     assert [problem.split(" cites ")[0] for problem in problems(root)] == [f"{MODULE_RULE}:7"]
+
+
+OUTSIDE = (
+    "**Never** nest a form.\n\n"
+    + "x" * (PROSE_WIDTH + 1)
+    + "\n\n→ ADR 0001, D1.\n"
+    + "y\n" * (SKILL_LIMIT + RULE_LIMIT)
+)
+
+
+def test_a_module_s_reference_copies_pass_whatever_they_say(tmp_path: Path) -> None:
+    root = module_tree(tmp_path, {"modules/stack/docs/owner-guides/forms.md": OUTSIDE})
+    manifest = root / "agent-kit.toml"
+    manifest.write_text(
+        manifest.read_text(encoding="utf-8") + '"modules/stack/docs" = "docs/agent-kit/stack"\n',
+        encoding="utf-8",
+    )
+    stage(root)
+    assert problems(root) == []
+
+
+def test_reference_copies_landed_in_a_taking_repository_pass(tmp_path: Path) -> None:
+    root = instruction_tree(tmp_path)
+    copy = root / "docs/agent-kit/stack/owner-guides/forms.md"
+    copy.parent.mkdir(parents=True)
+    copy.write_text(OUTSIDE, encoding="utf-8")
+    assert problems(root) == []

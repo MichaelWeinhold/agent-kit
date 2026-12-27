@@ -44,6 +44,9 @@ MODULE_KEYS: Final = frozenset({"description", "ship"})
 MODULE_SKILLS: Final = PurePosixPath(".claude/skills")
 MODULE_RULES: Final = PurePosixPath(".claude/rules")
 MODULE_SCRIPTS: Final = PurePosixPath("scripts")
+MODULE_DOCS: Final = PurePosixPath("docs/agent-kit")
+SOURCES: Final = PurePosixPath("sources.toml")
+SOURCE_KEYS: Final = frozenset({"path", "repository", "commit", "sha256"})
 KIT_URL: Final = "https://github.com/{repository}.git"
 NO_PROMPT: Final = {"GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}
 RUN: Final = "uv run python scripts/agent_kit.py"
@@ -395,7 +398,9 @@ def under(path: PurePosixPath, roots: Iterable[PurePosixPath]) -> bool:
     return any(path.is_relative_to(root) for root in roots)
 
 
-def module_may_land(destination: PurePosixPath) -> bool:
+def module_may_land(destination: PurePosixPath, name: str) -> bool:
+    if destination.is_relative_to(MODULE_DOCS):
+        return destination.is_relative_to(MODULE_DOCS / name) and destination != MODULE_DOCS / name
     if destination.is_relative_to(MODULE_SKILLS):
         return len(destination.relative_to(MODULE_SKILLS).parts) > 1
     if destination.is_relative_to(MODULE_RULES):
@@ -425,11 +430,12 @@ def landing_problems(kit: Source, declared: list[Module]) -> list[str]:
     for module in declared:
         for shipped in (file for entry in module.entries for file in files_of(kit, entry)):
             lands = f"module {module.name} lands {shipped.source} on {shipped.destination}"
-            if not module_may_land(shipped.destination):
+            if not module_may_land(shipped.destination, module.name):
                 found.append(
                     f"{lands}. A module lands only in {MODULE_SKILLS}/<skill>/, as a .md in "
-                    f"{MODULE_RULES}/, or in {MODULE_SCRIPTS}/; anything else would overwrite "
-                    "a repository's own file or need a hand edit there. → kit ADR 0022, D6."
+                    f"{MODULE_RULES}/, in {MODULE_SCRIPTS}/, or in {MODULE_DOCS}/{module.name}/; "
+                    "anything else would overwrite a repository's own file or need a hand edit "
+                    "there. → kit ADR 0022, D6; kit ADR 0024, D3."
                 )
             elif under(shipped.destination, owned):
                 found.append(
@@ -441,10 +447,82 @@ def landing_problems(kit: Source, declared: list[Module]) -> list[str]:
     return found
 
 
+def source_entry(item: object, where: str) -> tuple[PurePosixPath, str]:
+    if not isinstance(item, dict) or set(item) != SOURCE_KEYS:
+        raise ProblemError(f"{where} is {item!r}, expected path, repository, commit and sha256")
+    path = relative(item["path"], f"{where} path")
+    repository, commit, hashed = item["repository"], item["commit"], item["sha256"]
+    if not isinstance(repository, str) or OWNER_NAME.match(repository) is None:
+        raise ProblemError(f"{where} repository is {repository!r}, expected owner/name")
+    if not isinstance(commit, str) or COMMIT.match(commit) is None:
+        raise ProblemError(f"{where} commit is {commit!r}, expected a full commit SHA")
+    if not isinstance(hashed, str) or DIGEST.match(hashed) is None:
+        raise ProblemError(f"{where} sha256 is {hashed!r}, expected a SHA-256")
+    return path, hashed
+
+
+def recorded(content: bytes, where: PurePosixPath) -> dict[PurePosixPath, str]:
+    loaded = parsed(content, str(where))
+    files = loaded.get("file")
+    if set(loaded) != {"file"} or not isinstance(files, list) or not files:
+        raise ProblemError(
+            f"{where} holds no [[file]] tables of path, repository, commit and sha256"
+        )
+    entries: dict[PurePosixPath, str] = {}
+    for number, item in enumerate(files, start=1):
+        path, hashed = source_entry(item, f"{where} [[file]] {number}")
+        if path in entries:
+            raise ProblemError(f"{where} names {path} twice")
+        entries[path] = hashed
+    return entries
+
+
+def copy_problems(kit: Source, module: Module) -> list[str]:
+    folder = MODULE_DOCS / module.name
+    copies = {
+        shipped.destination.relative_to(folder): shipped.source
+        for entry in module.entries
+        for shipped in files_of(kit, entry)
+        if shipped.destination.is_relative_to(folder)
+    }
+    if not copies:
+        return []
+    record = copies.pop(SOURCES, None)
+    if record is None:
+        return [
+            f"module {module.name} lands copies in {folder}/ and no {folder / SOURCES} that "
+            "records each one's repository, commit and SHA-256. → kit ADR 0024, D3."
+        ]
+    try:
+        entries = recorded(kit.read(record), record)
+    except ProblemError as error:
+        return [str(error)]
+    found: list[str] = []
+    for path, hashed in entries.items():
+        source = copies.pop(path, None)
+        if source is None:
+            found.append(f"{record} names {path}, which module {module.name} does not land")
+        elif (actual := digest(kit.read(source))) != hashed:
+            found.append(
+                f"{source} hashes to {actual}, and {record} records {hashed}. Copy it again "
+                "byte for byte at the recorded commit, or move its commit and hash together. "
+                "→ kit ADR 0024, D3 and D6."
+            )
+    found += [
+        f"module {module.name} lands {source} on {folder / path}, which {record} does not "
+        "name. Record its repository, commit and SHA-256 there. → kit ADR 0024, D3."
+        for path, source in sorted(copies.items())
+    ]
+    return found
+
+
 def module_problems(kit: Source) -> list[str]:
     declared = modules(kit)
     placed = [problem for module in declared for problem in placement_problems(kit, module)]
-    found = placed or landing_problems(kit, declared)
+    found = placed or [
+        *landing_problems(kit, declared),
+        *(problem for module in declared for problem in copy_problems(kit, module)),
+    ]
     names = {module.name for module in declared}
     homes = {path.parts[1] for path in kit.files(MODULES) if len(path.parts) > 2}
     return found + [
