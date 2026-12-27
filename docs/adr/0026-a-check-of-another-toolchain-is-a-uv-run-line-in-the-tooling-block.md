@@ -1,6 +1,6 @@
 # 26. A check of another toolchain is a `uv run` line in the Tooling block
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-27
 - **Issue:** #196
 
@@ -91,10 +91,10 @@ code it checks. `uv run` already reaches any binary, so a narrower claim would n
 
 Filed as sub-issues of issue 196.
 
-1. `AGENTS.md` states D1 and D2, and `tests/test_run_checks.py` holds both forms accepted
-   (D1, D2).
-2. Kit ADR 0012, D2 and its *Any binary* row say what the first-word check holds, once the
-   operator calls that part outdated (D3).
+1. #199: `AGENTS.md` states D1 and D2, and `tests/test_run_checks.py` holds both forms
+   accepted (D1, D2).
+2. #200: kit ADR 0012, D2 says what the first-word check holds, once the operator calls
+   that part outdated (D3).
 
 ## Sources
 
