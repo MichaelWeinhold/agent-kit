@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: a-settings-page-in-react
+expected_outcome: |
+  Before writing a new page, the session reads the pinned copies under docs/agent-kit/web-ui/ for accessibility, dark mode and the responsive table, and before the pull request it reviews the page by command.md, each finding as file:line and fixed before the push.

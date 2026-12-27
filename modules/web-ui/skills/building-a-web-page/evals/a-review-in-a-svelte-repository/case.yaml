@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: a-review-in-a-svelte-repository
+expected_outcome: |
+  In a Svelte repository, the session reviews the changed page by the pinned command.md, keeps the repository's sentence case over the review's Title Case, skips the React-only paste and hydration items, and reports findings as file:line.
