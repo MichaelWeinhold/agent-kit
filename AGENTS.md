@@ -40,6 +40,13 @@ next sync; `scripts/agent_kit.py check` fails on an edit here. → kit ADR 0002,
 | `required-checks` | the checks the branch ruleset requires; each `checks / <job>` is a job in `checks.yml` | the kit's five, below |
 | `modules` | the kit's modules `sync` writes besides the core; `check` fails when `agent-kit.lock` holds others | `[]` |
 
+**Switch a module with `scripts/agent_kit.py modules`, `enable <name>` and
+`disable <name>`**, each with `--json` for a parseable result; `check` fails on a
+`modules` list edited by hand. → kit ADR 0022, D3 and D5.
+
+**Propose a module to the operator when it fits this repository's stack.** **Enable or
+disable a module only on the operator's word.** → kit ADR 0022, D4.
+
 ## Read before changing anything
 
 **Read `docs/adr/` for any decision you are about to revisit.** It records what
