@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from kit_settings import KIT_CHECKS, Settings, SettingsError, settings
+from kit_settings import CI, KIT_CHECKS, LOCAL, Settings, SettingsError, settings
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -51,6 +51,24 @@ def test_the_table_names_the_modules(tmp_path: Path) -> None:
     assert settings(root).modules == ("ui", "firebase")
 
 
+def test_main_gate_defaults_to_ci(tmp_path: Path) -> None:
+    assert settings(project(tmp_path, "[tool.agent-kit]\n")).main_gate == CI
+
+
+@pytest.mark.parametrize("gate", [CI, LOCAL])
+def test_the_table_names_the_main_gate(tmp_path: Path, gate: str) -> None:
+    root = project(tmp_path, f'[tool.agent-kit]\nmain-gate = "{gate}"\n')
+    assert settings(root).main_gate == gate
+
+
+def test_the_local_gate_still_requires_the_kit_checks(tmp_path: Path) -> None:
+    root = project(
+        tmp_path, "[tool.agent-kit]\nmain-gate = 'local'\nrequired-checks = ['checks / check']\n"
+    )
+    with pytest.raises(SettingsError, match=re.escape("kit / bug-test")):
+        settings(root)
+
+
 @pytest.mark.parametrize(
     ("content", "named"),
     [
@@ -74,6 +92,9 @@ def test_the_table_names_the_modules(tmp_path: Path) -> None:
         pytest.param(
             "[tool.agent-kit]\nmodules = ['ui', 'ui']\n", "names ui twice", id="module twice"
         ),
+        pytest.param("[tool.agent-kit]\nmain-gate = 'hook'\n", "'hook'", id="main-gate unknown"),
+        pytest.param("[tool.agent-kit]\nmain-gate = 'CI'\n", "'CI'", id="main-gate cased"),
+        pytest.param("[tool.agent-kit]\nmain-gate = true\n", "True", id="main-gate not text"),
     ],
 )
 def test_a_malformed_table_raises(tmp_path: Path, content: str, named: str) -> None:
@@ -82,4 +103,6 @@ def test_a_malformed_table_raises(tmp_path: Path, content: str, named: str) -> N
 
 
 def test_the_real_pyproject_reads() -> None:
-    assert settings(REPO_ROOT).required_checks == KIT_CHECKS
+    found = settings(REPO_ROOT)
+    assert found.required_checks == KIT_CHECKS
+    assert found.main_gate == CI

@@ -6,12 +6,13 @@
 In the context of a workflow kit, facing agents that rebuild a procedure from memory and
 changes that land without a request behind them, we decided for one path per change — a
 groomed issue, a dedicated branch for that issue, one-line commits by the human, a pull
-request that closes only its own issue, a green pipeline, the operator's word, waived
-only on the issue itself, and a squash merge, held by the commit guard and the ruleset —
+request that closes only its own issue, a green pipeline or local merge gate, the
+operator's word, waived only on the issue itself, and a squash merge, held by the commit
+guard and the ruleset —
 and against a required approval, merging on green alone, a standing waiver and pushes to
 `main`, to achieve a history in which every change traces to a request, passed the same
-checks and was seen by the operator, accepting an issue, a branch, a pipeline run and the
-operator's word or waiver for every change, a typo included.
+checks and was seen by the operator, accepting an issue, a branch, a pipeline or gate run
+and the operator's word or waiver for every change, a typo included.
 
 ## Context
 
@@ -23,6 +24,8 @@ operator's word or waiver for every change, a typo included.
 - **The ruleset `main` is active with no bypass actor**: it requires a pull request with
   no approval and five green checks on an up-to-date branch, and refuses deletion and
   force pushes (read with `gh api` on 2026-12-14).
+- **A taking repository may set `main-gate = "local"`**, and its ruleset on `main` then
+  requires the status `local / merge-gate` in place of the five checks (ADR 0021, D3).
 
 ## Decision
 
@@ -61,9 +64,11 @@ keyword, not on what the sentence means.
 ### D6 — `main` takes a change only as the squash or rebase merge of a green pull request
 
 A ruleset that binds everyone requires `checks / check`, `checks / secrets`,
-`closing-references`, `dependencies` and `bug-test` green on an up-to-date branch, and
-permits no direct push, force push or deletion, with no bypass for anyone. It requires no
-approval: with one maintainer, the pipeline is the review that can be required.
+`closing-references`, `dependencies` and `bug-test` green on an up-to-date branch, or the
+status `local / merge-gate` there in a repository on the local merge gate (ADR 0021, D3).
+It permits no direct push, force push or deletion, with no bypass for anyone. It requires
+no approval: with one maintainer, the pipeline or the gate is the review that can be
+required.
 
 ### D8 — The operator merges a green pull request, unless they waived the look on its own issue
 
@@ -92,7 +97,8 @@ issue, a session's memory — would let every later change skip it unseen.
   read them.
 - **Good:** the operator sees every change before it reaches `main`, unless they waived
   the look on that change's own issue.
-- **Bad:** every change, a typo included, costs an issue, a branch and a pipeline run.
+- **Bad:** every change, a typo included, costs an issue, a branch and a pipeline or gate
+  run.
 - **Bad:** a green pull request waits for the operator; a session cannot finish alone.
 - **Bad:** a repository with many routine changes needs the waiver said on each issue.
 - **Bad:** no second person reads a change; a wrong change the operator misses merges.

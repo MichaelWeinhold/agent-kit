@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_kit import LOCK, MANIFEST, Source, main, payload
+from agent_kit import LOCK, MANIFEST, OFF_MAIN, Source, gated, main, payload
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 ITSELF = "scripts/agent_kit.py"
@@ -548,6 +548,119 @@ def test_a_new_tag_removes_a_caller_the_kit_no_longer_has(calling_kit: Path, tar
     assert check(target) == 0
 
 
+ISSUE_CALLER = ".github/workflows/kit-parent.yml"
+ISSUE_CALLER_TEXT = "on:\n  issues:\n\njobs:\n  kit:\n    uses: ./.github/workflows/parent.yml\n"
+LOCAL_GATE = '[tool.agent-kit]\nmain-gate = "local"\n'
+
+
+@pytest.fixture
+def gate_kit(kit: Path) -> Path:
+    write(
+        kit,
+        {
+            MANIFEST: f'repository = "{KIT_REPOSITORY}"\ncallers = ["{CALLER}", "{ISSUE_CALLER}"]'
+            "\n\n" + MANIFEST_TEXT,
+            CALLER: CALLER_TEXT,
+            ISSUE_CALLER: ISSUE_CALLER_TEXT,
+            ".github/workflows/gate.yml": "on:\n  workflow_call:\n",
+            ".github/workflows/parent.yml": "on:\n  workflow_call:\n",
+        },
+    )
+    commit(kit, "v1.1.0")
+    return kit
+
+
+def test_the_local_gate_runs_a_pull_request_caller_only_off_main_and_on_dependabot(
+    gate_kit: Path, target: Path
+) -> None:
+    write(target, {"pyproject.toml": LOCAL_GATE})
+    assert sync(gate_kit, target) == 0
+    head = git(gate_kit, "rev-parse", "HEAD")
+    assert (
+        (target / CALLER)
+        .read_text(encoding="utf-8")
+        .endswith(
+            f"  kit:\n    {OFF_MAIN}\n    uses: {KIT_REPOSITORY}/.github/workflows/gate.yml@{head}"
+            " # v1.1.0\n"
+        )
+    )
+    assert "if:" not in (target / ISSUE_CALLER).read_text(encoding="utf-8")
+    assert check(target) == 0
+
+
+def test_the_ci_gate_writes_each_caller_as_the_kit_has_it(gate_kit: Path, target: Path) -> None:
+    write(target, {"pyproject.toml": '[tool.agent-kit]\nmain-gate = "ci"\n'})
+    assert sync(gate_kit, target) == 0
+    assert "if:" not in (target / CALLER).read_text(encoding="utf-8")
+    assert check(target) == 0
+
+
+@pytest.mark.parametrize(
+    ("synced", "now", "message"),
+    [
+        pytest.param(
+            "", LOCAL_GATE, "runs on every pull request into main", id="switched to local"
+        ),
+        pytest.param(LOCAL_GATE, "", "skips pull requests into main", id="switched to ci"),
+    ],
+)
+def test_check_fails_on_a_caller_that_does_not_match_the_main_gate(
+    gate_kit: Path,
+    target: Path,
+    synced: str,
+    now: str,
+    message: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    write(target, {"pyproject.toml": synced})
+    assert sync(gate_kit, target) == 0
+    write(target, {"pyproject.toml": now})
+    assert check(target) == 1
+    err = capsys.readouterr().err
+    assert f"{CALLER} {message}" in err
+    assert ISSUE_CALLER not in err
+    assert "ADR 0021, D5" in err
+    assert sync(gate_kit, target) == 0
+    assert check(target) == 0
+
+
+def test_check_fails_on_a_local_gate_removed_from_a_caller_by_hand(
+    gate_kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(target, {"pyproject.toml": LOCAL_GATE})
+    assert sync(gate_kit, target) == 0
+    caller = target / CALLER
+    caller.write_text(caller.read_text(encoding="utf-8").replace(f"    {OFF_MAIN}\n", ""))
+    assert check(target) == 1
+    assert "runs on every pull request into main" in capsys.readouterr().err
+
+
+def test_sync_refuses_an_unknown_main_gate(
+    gate_kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(target, {"pyproject.toml": '[tool.agent-kit]\nmain-gate = "hook"\n'})
+    assert sync(gate_kit, target) == 1
+    assert "main-gate" in capsys.readouterr().err
+    assert not (target / CALLER).exists()
+
+
+@pytest.mark.parametrize(
+    ("name", "gates"),
+    [
+        ("kit-pr-closes.yml", True),
+        ("kit-pr-bug-test.yml", True),
+        ("kit-pr-dependencies.yml", True),
+        ("kit-close-finished-parent.yml", False),
+    ],
+)
+def test_the_local_gate_touches_the_kits_pull_request_callers_alone(name: str, gates: bool) -> None:
+    text = (REPO_ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
+    assert gated(text, "ci") == text
+    local = gated(text, "local")
+    assert local.count(OFF_MAIN) == (1 if gates else 0)
+    assert local.replace(f"    {OFF_MAIN}\n", "") == text
+
+
 def test_sync_ignores_the_kit_in_the_github_actions_entry_alone(
     calling_kit: Path, target: Path
 ) -> None:
@@ -725,6 +838,11 @@ def test_the_kit_check_fails_on_a_module_source_out_of_place(
         pytest.param("scripts/agent_kit.py", "which the core ships", id="core file"),
         pytest.param(".claude/skills/demo/x.py", "which the core ships", id="core directory"),
         pytest.param(".claude/rules/stack.md", "where module stack lands too", id="two modules"),
+        pytest.param("docs/agent-kit/stack/x.md", "A module lands only in", id="another's copies"),
+        pytest.param("docs/agent-kit/other", "A module lands only in", id="the copies folder"),
+        pytest.param("docs/agent-kit/x.md", "A module lands only in", id="beside the copies"),
+        pytest.param("docs/agent-kit/CLAUDE.md", "A module lands only in", id="core claude"),
+        pytest.param("docs/reference/x.md", "A module lands only in", id="a repository's docs"),
     ],
 )
 def test_the_kit_check_fails_on_a_module_landing_where_no_module_may(
@@ -751,6 +869,140 @@ def test_the_kit_check_passes_a_module_landing_where_a_module_may(
 ) -> None:
     write(module_kit, {"modules/other/file": "x\n"})
     assert with_module(module_kit, module_toml("other", {"modules/other/file": destination})) == 0
+
+
+COPY = "owner-guides/guides/forms.md"
+COPY_TEXT = "**Don't** nest a form.\n"
+CHANGED = "**Don't** nest forms.\n"
+PINNED = "a" * 40
+
+
+def file_table(copy: str, hashed: str, **changes: str) -> str:
+    fields = {"path": copy, "repository": "owner/guides", "commit": PINNED, "sha256": hashed}
+    fields.update(changes)
+    return "[[file]]\n" + "".join(f'{key} = "{value}"\n' for key, value in fields.items()) + "\n"
+
+
+def with_copies(kit: Path, files: dict[str, str]) -> int:
+    write(kit, {f"modules/other/docs/{name}": text for name, text in files.items()})
+    ship = {"modules/other/docs": "docs/agent-kit/other"}
+    return with_module(kit, module_toml("other", ship))
+
+
+def recorded_copy(**changes: str) -> dict[str, str]:
+    return {COPY: COPY_TEXT, "sources.toml": file_table(COPY, sha256(COPY_TEXT), **changes)}
+
+
+def test_the_kit_check_passes_copies_held_to_their_sources(module_kit: Path) -> None:
+    assert with_copies(module_kit, recorded_copy()) == 0
+
+
+@pytest.mark.parametrize(
+    ("files", "message"),
+    [
+        pytest.param(
+            {**recorded_copy(), COPY: CHANGED},
+            f"modules/other/docs/{COPY} hashes to {sha256(CHANGED)}, "
+            f"and modules/other/docs/sources.toml records {sha256(COPY_TEXT)}",
+            id="a changed copy",
+        ),
+        pytest.param(
+            {**recorded_copy(), "owner-guides/LICENSE": "MIT\n"},
+            "module other lands modules/other/docs/owner-guides/LICENSE on "
+            "docs/agent-kit/other/owner-guides/LICENSE, which modules/other/docs/sources.toml "
+            "does not name",
+            id="a copy with no entry",
+        ),
+        pytest.param(
+            {
+                **recorded_copy(),
+                "sources.toml": file_table(COPY, sha256(COPY_TEXT))
+                + file_table("owner-guides/gone.md", sha256("gone\n")),
+            },
+            "modules/other/docs/sources.toml names owner-guides/gone.md, which module other "
+            "does not land",
+            id="an entry with no copy",
+        ),
+        pytest.param(
+            {COPY: COPY_TEXT},
+            "module other lands copies in docs/agent-kit/other/ and no "
+            "docs/agent-kit/other/sources.toml",
+            id="no sources.toml",
+        ),
+        pytest.param(
+            recorded_copy(commit="f86bda7"),
+            "modules/other/docs/sources.toml [[file]] 1 commit is 'f86bda7', expected a full "
+            "commit SHA",
+            id="a short commit",
+        ),
+        pytest.param(
+            recorded_copy(repository="guides"),
+            "[[file]] 1 repository is 'guides', expected owner/name",
+            id="no owner",
+        ),
+        pytest.param(
+            recorded_copy(sha256="abc"),
+            "[[file]] 1 sha256 is 'abc', expected a SHA-256",
+            id="a short hash",
+        ),
+        pytest.param(
+            recorded_copy(path="../outside.md"),
+            "[[file]] 1 path '../outside.md' is not a path inside the repository",
+            id="a path outside",
+        ),
+        pytest.param(
+            recorded_copy(licence="MIT"),
+            "[[file]] 1 is {",
+            id="an unknown key",
+        ),
+        pytest.param(
+            {**recorded_copy(), "sources.toml": file_table(COPY, sha256(COPY_TEXT)) * 2},
+            f"modules/other/docs/sources.toml names {COPY} twice",
+            id="an entry twice",
+        ),
+        pytest.param(
+            {**recorded_copy(), "sources.toml": 'note = "x"\n'},
+            "modules/other/docs/sources.toml holds no [[file]] tables",
+            id="no file tables",
+        ),
+        pytest.param(
+            {**recorded_copy(), "sources.toml": "[[file]\n"},
+            "modules/other/docs/sources.toml cannot be read",
+            id="not toml",
+        ),
+    ],
+)
+def test_the_kit_check_fails_on_a_copy_its_sources_do_not_hold(
+    module_kit: Path,
+    files: dict[str, str],
+    message: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert with_copies(module_kit, files) == 1
+    assert message in capsys.readouterr().err
+
+
+def test_sync_lands_a_module_s_copies_and_check_holds_them_by_the_lock(
+    module_kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert with_copies(module_kit, recorded_copy()) == 0
+    commit(module_kit, "v1.2.0")
+    choose(target, "other")
+    assert sync(module_kit, target) == 0
+    landed = target / "docs/agent-kit/other"
+    assert (landed / COPY).read_text(encoding="utf-8") == COPY_TEXT
+    assert (landed / "sources.toml").is_file()
+    lock = tomllib.loads((target / LOCK).read_text(encoding="utf-8"))
+    assert f"docs/agent-kit/other/{COPY}" in lock["files"]
+    assert "docs/agent-kit/other" in lock["directories"]
+    assert check(target) == 0
+    (landed / COPY).write_text("edited\n", encoding="utf-8")
+    write(target, {"docs/agent-kit/other/extra.md": "mine\n"})
+    capsys.readouterr()
+    assert check(target) == 1
+    err = capsys.readouterr().err
+    assert f"docs/agent-kit/other/{COPY} is edited" in err
+    assert "docs/agent-kit/other/extra.md is unlisted in docs/agent-kit/other" in err
 
 
 def test_the_kit_check_fails_on_a_module_directory_no_table_names(

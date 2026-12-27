@@ -44,5 +44,12 @@ callers = [
 "scripts/check_pr_closes.py" = "scripts/check_pr_closes.py"
 "scripts/close_finished_parent.py" = "scripts/close_finished_parent.py"
 "scripts/kit_settings.py" = "scripts/kit_settings.py"
+"scripts/merge_gate.py" = "scripts/merge_gate.py"
 "scripts/next_issue.py" = "scripts/next_issue.py"
 "scripts/run_checks.py" = "scripts/run_checks.py"
+
+[modules.firebase]
+description = "Firebase on the web: Google's Firebase skills, pinned as reference copies"
+
+[modules.firebase.ship]
+"modules/firebase/docs" = "docs/agent-kit/firebase"
