@@ -1,0 +1,104 @@
+# Each copy below is byte-identical to its repository at its commit. A pin moves by
+# copying again and recording the new commit and SHA-256 together.
+
+[[file]]
+path = "firebase-agent-skills/skills/firebase-basics/SKILL.md"
+repository = "firebase/agent-skills"
+commit = "0cda37b501bfe644b95e821bbf872de4f6efe820"
+sha256 = "32384fc3ff62a63a6feef692c3ba657db66c37af37f1f72dd4dbc20f33510d59"
+
+[[file]]
+path = "firebase-agent-skills/skills/firebase-basics/references/firebase-cli-guide.md"
+repository = "firebase/agent-skills"
+commit = "0cda37b501bfe644b95e821bbf872de4f6efe820"
+sha256 = "8e941459049a4dc6352bf9d36e25a6c9c1ddb67a73ed5050fb9ed0cf47781578"
+
+[[file]]
+path = "firebase-agent-skills/skills/firebase-basics/references/firebase-service-init.md"
+repository = "firebase/agent-skills"
+commit = "0cda37b501bfe644b95e821bbf872de4f6efe820"
+sha256 = "fdcab600ae7f7e3219992377cf0f57c4964762c0067b6d85458e4866beb42ebf"
+
+[[file]]
+path = "firebase-agent-skills/skills/firebase-basics/references/web_setup.md"
+repository = "firebase/agent-skills"
+commit = "0cda37b501bfe644b95e821bbf872de4f6efe820"
+sha256 = "a9cf84d4226f1e5864607d8019b21b5128c24620e01513fe802bbbb50e5ca026"
+
+[[file]]
+path = "firebase-agent-skills/skills/firebase-auth-basics/SKILL.md"
+repository = "firebase/agent-skills"
+commit = "0cda37b501bfe644b95e821bbf872de4f6efe820"
+sha256 = "0b695aaa1f989367cb9088af916ad86d51a3087bf2733c6fb154123ab0646cd0"
+
+[[file]]
+path = "firebase-agent-skills/skills/firebase-auth-basics/references/client_sdk_web.md"
+repository = "firebase/agent-skills"
+commit = "0cda37b501bfe644b95e821bbf872de4f6efe820"
+sha256 = "273387f012d9c3e7e30f401eb41240972b15043e6810c9c0e1641cf6e8f8ddcc"
+
+[[file]]
+path = "firebase-agent-skills/skills/firebase-auth-basics/references/security_rules.md"
+repository = "firebase/agent-skills"
+commit = "0cda37b501bfe644b95e821bbf872de4f6efe820"
+sha256 = "a38d5d663169902035f5407f3efee20bc9a7087efce0a601f6f57cd5580d526f"
+
+[[file]]
+path = "firebase-agent-skills/skills/firebase-firestore/SKILL.md"
+repository = "firebase/agent-skills"
+commit = "0cda37b501bfe644b95e821bbf872de4f6efe820"
+sha256 = "2ecba94c2ac719bd4f4a28ff0b48274ccc52f5f57b81100f03ce23c07a909715"
+
+[[file]]
+path = "firebase-agent-skills/skills/firebase-firestore/references/standard/indexes.md"
+repository = "firebase/agent-skills"
+commit = "0cda37b501bfe644b95e821bbf872de4f6efe820"
+sha256 = "6581183f1b4d2cadef81a600e192b346983c9a4bbc8ef3b806531907136025db"
+
+[[file]]
+path = "firebase-agent-skills/skills/firebase-firestore/references/standard/provisioning.md"
+repository = "firebase/agent-skills"
+commit = "0cda37b501bfe644b95e821bbf872de4f6efe820"
+sha256 = "b953078ffeb93cc5a82aa8f1f95c49aab026e6d1dede9a25bc229a5110fc77cf"
+
+[[file]]
+path = "firebase-agent-skills/skills/firebase-firestore/references/standard/web_sdk_usage.md"
+repository = "firebase/agent-skills"
+commit = "0cda37b501bfe644b95e821bbf872de4f6efe820"
+sha256 = "1cf1a78158a8be6e02bbf43d8f33bb4b15d88803924ba88e624e762f5e57e15a"
+
+[[file]]
+path = "firebase-agent-skills/skills/firestore-rules-creation/SKILL.md"
+repository = "firebase/agent-skills"
+commit = "0cda37b501bfe644b95e821bbf872de4f6efe820"
+sha256 = "260f3bd0c95cb28115a5b71262db9a51c91f23f56823475aa6dd7ec8fb77234c"
+
+[[file]]
+path = "firebase-agent-skills/skills/firebase-security-rules-auditor/SKILL.md"
+repository = "firebase/agent-skills"
+commit = "0cda37b501bfe644b95e821bbf872de4f6efe820"
+sha256 = "9cb0565e1878287e82b3e8a3a660087969a7278897b8bc69adce65d07990c93f"
+
+[[file]]
+path = "firebase-agent-skills/skills/firebase-hosting-basics/SKILL.md"
+repository = "firebase/agent-skills"
+commit = "0cda37b501bfe644b95e821bbf872de4f6efe820"
+sha256 = "e459fb3c01b9e528f4d6cfdd6ca440c2684730b442688b7db91c3182b15e48c4"
+
+[[file]]
+path = "firebase-agent-skills/skills/firebase-hosting-basics/references/configuration.md"
+repository = "firebase/agent-skills"
+commit = "0cda37b501bfe644b95e821bbf872de4f6efe820"
+sha256 = "55bc220ac8c1ea3ea4dd08e1c5d45e18cb4305b9a6814b8873d0b58b2027d285"
+
+[[file]]
+path = "firebase-agent-skills/skills/firebase-hosting-basics/references/deploying.md"
+repository = "firebase/agent-skills"
+commit = "0cda37b501bfe644b95e821bbf872de4f6efe820"
+sha256 = "bcb931999d68ec3c5595de74035ac0784f6fd63bb73a39cd760a14b21ff39d08"
+
+[[file]]
+path = "firebase-agent-skills/LICENSE"
+repository = "firebase/agent-skills"
+commit = "0cda37b501bfe644b95e821bbf872de4f6efe820"
+sha256 = "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"

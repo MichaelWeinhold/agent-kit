@@ -217,14 +217,14 @@ def test_a_module_turns_on_and_off_at_the_locked_commit(
 
     listing = switch(capsys, "modules", *root)
     assert listing["exit"] == 0
-    assert listing["modules"] == [
-        {
-            "name": MODULE,
-            "description": "A fixture module for the end-to-end trial.",
-            "enabled": False,
-            "locked": False,
-        }
-    ]
+    offered = listing["modules"]
+    assert isinstance(offered, list)
+    assert {
+        "name": MODULE,
+        "description": "A fixture module for the end-to-end trial.",
+        "enabled": False,
+        "locked": False,
+    } in offered
 
     enabled = switch(capsys, "enable", MODULE, *root)
     assert enabled["exit"] == 0
