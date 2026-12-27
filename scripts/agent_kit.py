@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Final
 
+from kit_settings import PROJECT, TABLE, SettingsError, settings
+
 GIT: Final = "git"
 MANIFEST: Final = "agent-kit.toml"
 LOCK: Final = "agent-kit.lock"
@@ -76,6 +78,7 @@ class Lock:
     files: dict[PurePosixPath, str]
     directories: tuple[PurePosixPath, ...]
     calls: Calls = Calls("", ())
+    modules: tuple[str, ...] = ()
 
 
 def git(root: Path, *arguments: str) -> str:
@@ -223,10 +226,10 @@ def files_of(kit: Path, entry: Shipped) -> list[Shipped]:
     return [Shipped(name, entry.destination / name.relative_to(entry.source)) for name in found]
 
 
-def payload(kit: Path) -> Payload:
+def payload(kit: Path, enabled: Iterable[Shipped] = ()) -> Payload:
     files: list[Shipped] = []
     directories: list[PurePosixPath] = []
-    for entry in manifest(kit):
+    for entry in [*manifest(kit), *enabled]:
         found = files_of(kit, entry)
         if not found:
             raise ProblemError(f"{MANIFEST} ships {entry.source}, which git does not track")
@@ -267,6 +270,25 @@ def modules(kit: Path) -> list[Module]:
     if not isinstance(declared, dict):
         raise ProblemError(f"{MANIFEST} modules is {declared!r}, expected [modules.<name>] tables")
     return [module_table(name, table) for name, table in declared.items()]
+
+
+def chosen_modules(root: Path) -> tuple[str, ...]:
+    try:
+        return settings(root).modules
+    except SettingsError as error:
+        raise ProblemError(str(error)) from error
+
+
+def enabled_entries(kit: Path, chosen: tuple[str, ...], label: str) -> list[Shipped]:
+    declared = {module.name: module for module in modules(kit)}
+    unknown = [name for name in chosen if name not in declared]
+    if unknown:
+        offered = ", ".join(sorted(declared)) or "none"
+        raise ProblemError(
+            f"{TABLE} modules in {PROJECT} names {', '.join(unknown)}, which the kit at {label} "
+            f"does not have; its modules are: {offered}"
+        )
+    return [entry for name in chosen for entry in declared[name].entries]
 
 
 def module_files(kit: Path) -> list[Shipped]:
@@ -351,12 +373,14 @@ def quoted(value: str) -> str:
 def lock_text(lock: Lock) -> str:
     directories = ", ".join(quoted(str(path)) for path in lock.directories)
     callers = ", ".join(quoted(str(path)) for path in lock.calls.callers)
+    enabled = ", ".join(quoted(name) for name in lock.modules)
     lines = [
         f"tag = {quoted(lock.tag)}",
         f"commit = {quoted(lock.commit)}",
         f"directories = [{directories}]",
         f"repository = {quoted(lock.calls.repository)}",
         f"callers = [{callers}]",
+        f"modules = [{enabled}]",
         "",
         "[files]",
         *(f"{quoted(str(path))} = {quoted(hashed)}" for path, hashed in lock.files.items()),
@@ -382,12 +406,18 @@ def read_lock(root: Path) -> Lock:
         if not isinstance(hashed, str) or DIGEST.match(hashed) is None:
             raise ProblemError(f"{LOCK} {name} is {hashed!r}, expected a SHA-256")
         hashes[relative(name, f"{LOCK} file")] = hashed
+    enabled = loaded.get("modules", [])
+    if not isinstance(enabled, list) or not all(
+        isinstance(name, str) and MODULE_NAME.match(name) for name in enabled
+    ):
+        raise ProblemError(f"{LOCK} modules is {enabled!r}, expected a list of module names")
     return Lock(
         tag,
         commit,
         hashes,
         tuple(relative(path, f"{LOCK} directory") for path in directories),
         calls_from(loaded, LOCK),
+        tuple(str(name) for name in enabled),
     )
 
 
@@ -427,13 +457,29 @@ def prune(root: Path, path: Path) -> None:
         parent.rmdir()
 
 
+def collisions(
+    contents: dict[PurePosixPath, bytes],
+    destinations: dict[PurePosixPath, Path],
+    before: Lock | None,
+) -> list[PurePosixPath]:
+    listed = set() if before is None else {*before.files, *before.calls.callers}
+    return [
+        path
+        for path, content in contents.items()
+        if path not in listed
+        and destinations[path].exists()
+        and not (destinations[path].is_file() and destinations[path].read_bytes() == content)
+    ]
+
+
 def sync(kit: Path, target: Path, untagged: bool) -> str:
     kit = repository_root(kit)
     target = repository_root(target)
     if target == kit:
         raise CannotRunError("the kit cannot sync into itself")
     tag, commit = version(kit, untagged)
-    shipped = payload(kit)
+    chosen = chosen_modules(target)
+    shipped = payload(kit, enabled_entries(kit, chosen, tag or commit[:12]))
     calls = calls_from(toml(kit / MANIFEST), MANIFEST)
     contents = {entry.destination: (kit / entry.source).read_bytes() for entry in shipped.files}
     for caller in calls.callers:
@@ -443,6 +489,14 @@ def sync(kit: Path, target: Path, untagged: bool) -> str:
         contents[caller] = pinned(text, caller, calls, commit, tag).encode()
     destinations = {path: inside(target, path) for path in contents}
     before = read_lock(target) if (target / LOCK).exists() else None
+    if refused := collisions(contents, destinations, before):
+        raise ProblemError(
+            "\n".join(
+                f"sync would overwrite {path}, which {LOCK} does not list as the kit's"
+                for path in refused
+            )
+            + "\nNothing was written. Move each file aside or delete it, then sync again."
+        )
     previous = [] if before is None else [*before.files, *before.calls.callers]
     stale = [inside(target, path) for path in previous if path not in contents]
     for located in stale:
@@ -464,10 +518,29 @@ def sync(kit: Path, target: Path, untagged: bool) -> str:
         {path: digest(content) for path, content in contents.items() if path not in calls.callers},
         shipped.directories,
         calls,
+        tuple(sorted(chosen)),
     )
     (target / LOCK).write_text(lock_text(lock), encoding="utf-8")
     label = tag or "an untagged commit"
-    return f"synced {len(contents)} files at {label} ({commit[:12]}), removed {len(stale)}"
+    enabled = ", ".join(lock.modules) or "none"
+    return (
+        f"synced {len(contents)} files at {label} ({commit[:12]}), removed {len(stale)}, "
+        f"modules: {enabled}"
+    )
+
+
+def module_list_problems(root: Path, lock: Lock) -> list[str]:
+    chosen = chosen_modules(root)
+    if set(chosen) == set(lock.modules):
+        return []
+    listed = ", ".join(chosen) or "none"
+    locked = ", ".join(lock.modules) or "none"
+    at = lock.tag or f"{lock.commit}, with --untagged"
+    return [
+        f"{TABLE} modules in {PROJECT} lists {listed}, and {LOCK} has {locked}. Run "
+        f"`uv run python scripts/agent_kit.py sync <this repository>` from a clean kit clone at "
+        f"{at}, which writes the modules the list names. → kit ADR 0022, D5."
+    ]
 
 
 def lock_problems(root: Path, lock: Lock) -> list[str]:
@@ -551,14 +624,15 @@ def check(root: Path) -> tuple[str, list[str]]:
     if (root / LOCK).exists():
         lock = read_lock(root)
         found = (
-            lock_problems(root, lock)
+            module_list_problems(root, lock)
+            + lock_problems(root, lock)
             + caller_problems(root, lock)
             + dependabot_problems(root, lock)
         )
         label = lock.tag or "an untagged commit"
         summary = (
             f"agent-kit {label} ({lock.commit[:12]}): {len(lock.files)} files locked, "
-            f"{len(lock.calls.callers)} callers pinned"
+            f"{len(lock.calls.callers)} callers pinned, {len(lock.modules)} modules"
         )
         return summary, found
     if (root / MANIFEST).exists():
