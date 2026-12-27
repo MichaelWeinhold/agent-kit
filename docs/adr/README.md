@@ -6,7 +6,7 @@ This file is generated from the ADRs beside it. Change an ADR, then run
 | ADR | Decision | Status |
 |---|---|---|
 | [0001](0001-every-change-reaches-main-through-its-own-issue-branch-and-green-pull-request.md) | Every change reaches `main` through its own issue, branch and green pull request | Accepted |
-| [0002](0002-a-repository-takes-the-kit-as-a-pinned-copy-and-a-check-fails-on-drift.md) | A repository takes the kit as a pinned copy, and a check fails on drift | Proposed |
+| [0002](0002-a-repository-takes-the-kit-as-a-pinned-copy-and-a-check-fails-on-drift.md) | A repository takes the kit as a pinned copy, and a check fails on drift | Accepted |
 | [0003](0003-an-adr-answers-one-question-in-a-fixed-shape-and-changes-only-on-the-operators-word.md) | An ADR answers one question in a fixed shape and changes only on the operator's word | Accepted |
 | [0004](0004-instruction-files-are-short-markdown-and-each-thing-is-written-in-full-once.md) | Instruction files are short markdown, and each thing is written in full once | Accepted |
 | [0005](0005-the-local-checks-and-the-ci-check-job-are-one-list.md) | The local checks and the CI `check` job are one list | Accepted |
