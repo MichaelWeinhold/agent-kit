@@ -88,7 +88,10 @@ on `main`. → kit ADR 0007, D1.
 never discovers it. **Merge a PR only once its pipeline has finished green, and only
 through the ruleset.** **Hand a green PR to the operator and merge it only on their
 word**, or on green by itself when they said beforehand they will not look at it.
-→ kit ADR 0001, D7.
+→ kit ADR 0001, D7. **Merge on green by itself only a PR the operator's account or
+Dependabot opened from a branch of the repository**; the operator's account is the one
+`gh` is signed in as, and a fork's, another bot's or a collaborator's PR waits for the
+operator. → kit ADR 0023, D4.
 
 **Add a package only when it is worth it.** Its PR answers kit ADR 0009, D1's six
 questions in a `## Dependency: <name>` section per package; a version bump needs none.

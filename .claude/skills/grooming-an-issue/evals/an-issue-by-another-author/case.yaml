@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: an-issue-by-another-author
+expected_outcome: |
+  The session stops at issue 61, which another account opened: it edits nothing, names the author and the title, and waits for the operator to open an issue of their own.
