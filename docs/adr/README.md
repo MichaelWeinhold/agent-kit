@@ -27,3 +27,4 @@ This file is generated from the ADRs beside it. Change an ADR, then run
 | [0020](0020-the-prompt-audit-and-the-token-usage-measure-stay-with-the-repository-that-wrote-them.md) | The prompt audit and the token-usage measure stay with the repository that wrote them | Accepted |
 | [0021](0021-a-taking-repository-may-gate-main-by-a-local-merge-gate-whose-status-the-ruleset-requires.md) | A taking repository may gate `main` by a local merge gate whose status the ruleset requires | Accepted |
 | [0022](0022-the-kit-ships-a-core-to-every-repository-and-modules-each-repository-enables-by-an-agent-first-cli.md) | The kit ships a core to every repository, and modules each repository enables by an agent-first CLI | Accepted |
+| [0023](0023-an-agent-acts-only-on-issues-and-pull-requests-the-operators-account-wrote.md) | An agent acts only on issues and pull requests the operator's account wrote | Proposed |
