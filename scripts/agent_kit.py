@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Final
 
-from kit_settings import PROJECT, TABLE, SettingsError, settings
+from kit_settings import LOCAL, PROJECT, TABLE, MainGate, SettingsError, settings
 
 GIT: Final = "git"
 MANIFEST: Final = "agent-kit.toml"
@@ -28,6 +28,12 @@ WORKFLOWS: Final = PurePosixPath(".github/workflows")
 DEPENDABOT: Final = PurePosixPath(".github/dependabot.yml")
 OWNER_NAME: Final = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 LOCAL_USES: Final = re.compile(r"^(\s*uses:\s*)\./(\S+?)[ \t]*$", re.MULTILINE)
+LOCAL_USE_LINE: Final = re.compile(r"^([ \t]*)uses:\s*\./")
+PULL_REQUEST: Final = re.compile(r"^\s*pull_request(?:_target)?\s*:", re.MULTILINE)
+OFF_MAIN: Final = (
+    "if: github.event.pull_request.base.ref != 'main' || "
+    "github.event.pull_request.user.login == 'dependabot[bot]'"
+)
 ECOSYSTEM: Final = re.compile(
     r"""^(\s*)(-\s+)?package-ecosystem:\s*["']?github-actions["']?\s*(?:#.*)?$"""
 )
@@ -226,6 +232,18 @@ def pinned(text: str, caller: PurePosixPath, calls: Calls, commit: str, tag: str
     return replaced
 
 
+def gated(text: str, gate: MainGate) -> str:
+    if gate != LOCAL or PULL_REQUEST.search(text) is None:
+        return text
+    lines: list[str] = []
+    for line in text.splitlines(keepends=True):
+        match = LOCAL_USE_LINE.match(line)
+        if match is not None:
+            lines.append(f"{match.group(1)}{OFF_MAIN}\n")
+        lines.append(line)
+    return "".join(lines)
+
+
 def indent(line: str) -> int:
     return len(line) - len(line.lstrip(" "))
 
@@ -340,6 +358,13 @@ def modules(kit: Source) -> list[Module]:
 def chosen_modules(root: Path) -> tuple[str, ...]:
     try:
         return settings(root).modules
+    except SettingsError as error:
+        raise ProblemError(str(error)) from error
+
+
+def chosen_main_gate(root: Path) -> MainGate:
+    try:
+        return settings(root).main_gate
     except SettingsError as error:
         raise ProblemError(str(error)) from error
 
@@ -546,12 +571,13 @@ def install(kit: Source, target: Path, tag: str, chosen: tuple[str, ...]) -> Ins
     commit = kit.commit
     shipped = payload(kit, enabled_entries(kit, chosen, tag or commit[:12]))
     calls = calls_from(manifest_table(kit), MANIFEST)
+    gate = chosen_main_gate(target)
     contents = {entry.destination: kit.read(entry.source) for entry in shipped.files}
     for caller in calls.callers:
         if caller in contents:
             raise ProblemError(f"{MANIFEST} both ships and calls {caller}")
         text = kit.read(caller).decode("utf-8")
-        contents[caller] = pinned(text, caller, calls, commit, tag).encode()
+        contents[caller] = pinned(gated(text, gate), caller, calls, commit, tag).encode()
     destinations = {path: inside(target, path) for path in contents}
     before = read_lock(target) if (target / LOCK).exists() else None
     if refused := collisions(contents, destinations, before):
@@ -663,9 +689,21 @@ def workflow_files(root: Path) -> list[Path]:
     return sorted(path for path in directory.iterdir() if path.suffix in {".yml", ".yaml"})
 
 
+def gate_problem(caller: PurePosixPath, text: str, gate: MainGate, lock: Lock) -> str | None:
+    wanted = gate == LOCAL and PULL_REQUEST.search(text) is not None
+    if wanted == (OFF_MAIN in text):
+        return None
+    runs = "runs on every pull request into main" if wanted else "skips pull requests into main"
+    return (
+        f'{caller} {runs}, and {TABLE} main-gate is "{gate}"; run sync from {resync(lock)}. '
+        "→ kit ADR 0021, D5."
+    )
+
+
 def caller_problems(root: Path, lock: Lock) -> list[str]:
     if not lock.calls.callers:
         return []
+    gate = chosen_main_gate(root)
     uses = re.compile(rf"^\s*uses:\s*{re.escape(lock.calls.repository)}/(\S+?)@(\S+)", re.MULTILINE)
     found: list[str] = []
     for caller in lock.calls.callers:
@@ -674,8 +712,12 @@ def caller_problems(root: Path, lock: Lock) -> list[str]:
             found.append(
                 f"{caller} is missing; run sync from {resync(lock)}, never restore it by hand"
             )
-        elif uses.search(located.read_text(encoding="utf-8")) is None:
+            continue
+        text = located.read_text(encoding="utf-8")
+        if uses.search(text) is None:
             found.append(f"{caller} calls no workflow of {lock.calls.repository}; run sync")
+        elif (problem := gate_problem(caller, text, gate, lock)) is not None:
+            found.append(problem)
     for path in workflow_files(root):
         found += [
             f"{path.relative_to(root).as_posix()} calls {workflow} at {ref}, and {LOCK} is at "

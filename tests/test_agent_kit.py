@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_kit import LOCK, MANIFEST, Source, main, payload
+from agent_kit import LOCK, MANIFEST, OFF_MAIN, Source, gated, main, payload
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 ITSELF = "scripts/agent_kit.py"
@@ -546,6 +546,119 @@ def test_a_new_tag_removes_a_caller_the_kit_no_longer_has(calling_kit: Path, tar
     assert sync(calling_kit, target) == 0
     assert not (target / CALLER).exists()
     assert check(target) == 0
+
+
+ISSUE_CALLER = ".github/workflows/kit-parent.yml"
+ISSUE_CALLER_TEXT = "on:\n  issues:\n\njobs:\n  kit:\n    uses: ./.github/workflows/parent.yml\n"
+LOCAL_GATE = '[tool.agent-kit]\nmain-gate = "local"\n'
+
+
+@pytest.fixture
+def gate_kit(kit: Path) -> Path:
+    write(
+        kit,
+        {
+            MANIFEST: f'repository = "{KIT_REPOSITORY}"\ncallers = ["{CALLER}", "{ISSUE_CALLER}"]'
+            "\n\n" + MANIFEST_TEXT,
+            CALLER: CALLER_TEXT,
+            ISSUE_CALLER: ISSUE_CALLER_TEXT,
+            ".github/workflows/gate.yml": "on:\n  workflow_call:\n",
+            ".github/workflows/parent.yml": "on:\n  workflow_call:\n",
+        },
+    )
+    commit(kit, "v1.1.0")
+    return kit
+
+
+def test_the_local_gate_runs_a_pull_request_caller_only_off_main_and_on_dependabot(
+    gate_kit: Path, target: Path
+) -> None:
+    write(target, {"pyproject.toml": LOCAL_GATE})
+    assert sync(gate_kit, target) == 0
+    head = git(gate_kit, "rev-parse", "HEAD")
+    assert (
+        (target / CALLER)
+        .read_text(encoding="utf-8")
+        .endswith(
+            f"  kit:\n    {OFF_MAIN}\n    uses: {KIT_REPOSITORY}/.github/workflows/gate.yml@{head}"
+            " # v1.1.0\n"
+        )
+    )
+    assert "if:" not in (target / ISSUE_CALLER).read_text(encoding="utf-8")
+    assert check(target) == 0
+
+
+def test_the_ci_gate_writes_each_caller_as_the_kit_has_it(gate_kit: Path, target: Path) -> None:
+    write(target, {"pyproject.toml": '[tool.agent-kit]\nmain-gate = "ci"\n'})
+    assert sync(gate_kit, target) == 0
+    assert "if:" not in (target / CALLER).read_text(encoding="utf-8")
+    assert check(target) == 0
+
+
+@pytest.mark.parametrize(
+    ("synced", "now", "message"),
+    [
+        pytest.param(
+            "", LOCAL_GATE, "runs on every pull request into main", id="switched to local"
+        ),
+        pytest.param(LOCAL_GATE, "", "skips pull requests into main", id="switched to ci"),
+    ],
+)
+def test_check_fails_on_a_caller_that_does_not_match_the_main_gate(
+    gate_kit: Path,
+    target: Path,
+    synced: str,
+    now: str,
+    message: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    write(target, {"pyproject.toml": synced})
+    assert sync(gate_kit, target) == 0
+    write(target, {"pyproject.toml": now})
+    assert check(target) == 1
+    err = capsys.readouterr().err
+    assert f"{CALLER} {message}" in err
+    assert ISSUE_CALLER not in err
+    assert "ADR 0021, D5" in err
+    assert sync(gate_kit, target) == 0
+    assert check(target) == 0
+
+
+def test_check_fails_on_a_local_gate_removed_from_a_caller_by_hand(
+    gate_kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(target, {"pyproject.toml": LOCAL_GATE})
+    assert sync(gate_kit, target) == 0
+    caller = target / CALLER
+    caller.write_text(caller.read_text(encoding="utf-8").replace(f"    {OFF_MAIN}\n", ""))
+    assert check(target) == 1
+    assert "runs on every pull request into main" in capsys.readouterr().err
+
+
+def test_sync_refuses_an_unknown_main_gate(
+    gate_kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(target, {"pyproject.toml": '[tool.agent-kit]\nmain-gate = "hook"\n'})
+    assert sync(gate_kit, target) == 1
+    assert "main-gate" in capsys.readouterr().err
+    assert not (target / CALLER).exists()
+
+
+@pytest.mark.parametrize(
+    ("name", "gates"),
+    [
+        ("kit-pr-closes.yml", True),
+        ("kit-pr-bug-test.yml", True),
+        ("kit-pr-dependencies.yml", True),
+        ("kit-close-finished-parent.yml", False),
+    ],
+)
+def test_the_local_gate_touches_the_kits_pull_request_callers_alone(name: str, gates: bool) -> None:
+    text = (REPO_ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
+    assert gated(text, "ci") == text
+    local = gated(text, "local")
+    assert local.count(OFF_MAIN) == (1 if gates else 0)
+    assert local.replace(f"    {OFF_MAIN}\n", "") == text
 
 
 def test_sync_ignores_the_kit_in_the_github_actions_entry_alone(
