@@ -16,7 +16,7 @@ Keep this checklist in the session and tick each line as it happens:
 - [ ] 3. Local checks green; on a bug, the red test came first
 - [ ] 4. One-line prefixed commit, pushed
 - [ ] 5. PR open, closing references read back
-- [ ] 6. Pipeline finished and green, handed to the operator
+- [ ] 6. Pipeline or local merge gate finished green, handed to the operator
 - [ ] 7. Merged at the green commit on the operator's word, umbrella audit run, /clear asked for
 ```
 
@@ -145,9 +145,21 @@ gh pr view <n> --json closingIssuesReferences
 `pr-closes.yml` asserts this on every PR, and the ruleset requires its
 `closing-references` check; still read the references back. → kit ADR 0001, D5.
 
-## 6. The pipeline has finished and is green
+## 6. The pipeline, or the local merge gate, has finished green
 
-Note the commit the pipeline runs on, then wait for it:
+**Under `main-gate = "local"` in `[tool.agent-kit]`, run the merge gate in place of
+watching the pipeline** on a pull request into `main`; Dependabot's included, whose
+pipeline the gate reads. → kit ADR 0021, D2.
+
+```bash
+uv run python scripts/merge_gate.py <n>
+```
+
+Exit 0 means it posted `local / merge-gate` on the head it names. On exit 1, fix what it
+printed, commit, push and run it again. **Run it again after any push or edit of the
+body**, since it reads neither later.
+
+Under `"ci"`, the default, note the commit the pipeline runs on, then wait for it:
 
 ```bash
 gh pr view <n> --json headRefOid --jq .headRefOid
