@@ -78,6 +78,7 @@ check` fails on any shipped file that was edited, removed or added to, with no n
 | `scripts/check_pr_bug_test.py` | a PR that closes a bug changes a test |
 | `scripts/check_dependencies.py` | a PR that adds a package explains it |
 | `scripts/check_issue_umbrellas.py` | research issues, their children, and ☂️ |
+| `scripts/merge_gate.py` | gates a pull request on a clean worktree of its head and posts `local / merge-gate` |
 | `scripts/close_finished_parent.py` | closes a parent issue once its last sub-issue closes |
 | `scripts/next_issue.py` | parallel sessions claim issues without colliding |
 | `scripts/tag_release.py` | reads the next version from the commits and tags `production` |
