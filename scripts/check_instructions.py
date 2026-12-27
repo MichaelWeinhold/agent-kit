@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path, PurePosixPath
 
-from agent_kit import LOCK, MANIFEST, ProblemError, module_files, payload, read_lock
+from agent_kit import LOCK, MANIFEST, ProblemError, Source, module_files, payload, read_lock
 from kit_settings import PROJECT, TABLE, SettingsError, settings
 
 LIMIT = 200
@@ -653,7 +653,7 @@ def module_texts(root: Path) -> list[tuple[str, str, PurePosixPath]]:
         return []
     return [
         (file.source.as_posix(), (root / file.source).read_text(encoding="utf-8"), file.destination)
-        for file in module_files(root)
+        for file in module_files(Source(root))
         if file.destination.suffix == ".md"
         and EVALS not in file.destination.parts
         and (
@@ -719,7 +719,7 @@ def citation_problems(root: Path) -> list[str]:
     if not (root / MANIFEST).is_file():
         return []
     try:
-        shipped = [*payload(root).files, *module_files(root)]
+        shipped = [*payload(Source(root)).files, *module_files(Source(root))]
     except ProblemError as error:
         return [str(error)]
     found: list[str] = []
