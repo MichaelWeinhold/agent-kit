@@ -39,6 +39,7 @@ next sync; `scripts/agent_kit.py check` fails on an edit here. → kit ADR 0002,
 | `manifests` | the manifests the dependency gate reads: `pyproject.toml`, `package.json`, `Cargo.toml` | `["pyproject.toml"]` |
 | `required-checks` | the checks the branch ruleset requires; each `checks / <job>` is a job in `checks.yml` | the kit's five, below |
 | `modules` | the kit's modules `sync` writes besides the core; `check` fails when `agent-kit.lock` holds others | `[]` |
+| `main-gate` | what gates a pull request into `main`: `"ci"`, green CI, or `"local"`, a local merge gate; `required-checks` names CI's checks under both → kit ADR 0021, D1 | `"ci"` |
 
 **Switch a module with `scripts/agent_kit.py modules`, `enable <name>` and
 `disable <name>`**, each with `--json` for a parseable result; `check` fails on a
