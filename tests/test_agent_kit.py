@@ -734,3 +734,156 @@ def test_the_kit_check_fails_on_a_malformed_module_table(
     git(module_kit, "add", "-A")
     assert check(module_kit) == 1
     assert message in capsys.readouterr().err
+
+
+def choose(target: Path, *names: str) -> None:
+    listed = ", ".join(f'"{name}"' for name in names)
+    write(target, {"pyproject.toml": f"[tool.agent-kit]\nmodules = [{listed}]\n"})
+
+
+MODULE_DESTINATIONS = {
+    ".claude/skills/building/SKILL.md",
+    ".claude/skills/building/references/more.md",
+    ".claude/rules/stack.md",
+}
+
+
+def test_sync_writes_a_listed_module_and_locks_it(
+    module_kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    choose(target, "stack")
+    assert sync(module_kit, target) == 0
+    assert "modules: stack" in capsys.readouterr().out
+    assert (target / ".claude/rules/stack.md").read_text(encoding="utf-8").startswith("---")
+    lock = tomllib.loads((target / LOCK).read_text(encoding="utf-8"))
+    assert lock["modules"] == ["stack"]
+    assert set(lock["files"]) >= MODULE_DESTINATIONS
+    assert ".claude/skills/building" in lock["directories"]
+    assert check(target) == 0
+    assert "1 modules" in capsys.readouterr().out
+
+
+def test_check_fails_on_an_edited_or_unlisted_module_file(
+    module_kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    choose(target, "stack")
+    assert sync(module_kit, target) == 0
+    write(target, {".claude/rules/stack.md": "mine\n", ".claude/skills/building/extra.md": "x"})
+    assert check(target) == 1
+    err = capsys.readouterr().err
+    assert ".claude/rules/stack.md is edited" in err
+    assert ".claude/skills/building/extra.md is unlisted" in err
+
+
+def test_dropping_a_module_fails_check_until_sync_removes_its_files(
+    module_kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    choose(target, "stack")
+    assert sync(module_kit, target) == 0
+    choose(target)
+    capsys.readouterr()
+    assert check(target) == 1
+    err = capsys.readouterr().err
+    assert "modules in pyproject.toml lists none, and agent-kit.lock has stack" in err
+    assert "scripts/agent_kit.py sync" in err
+    assert "at v1.1.0" in err
+    assert sync(module_kit, target) == 0
+    assert not (target / ".claude/skills/building").exists()
+    assert not (target / ".claude/rules").exists()
+    assert tomllib.loads((target / LOCK).read_text(encoding="utf-8"))["modules"] == []
+    assert check(target) == 0
+
+
+def test_check_fails_on_a_module_listed_and_never_synced(
+    module_kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert sync(module_kit, target) == 0
+    choose(target, "stack")
+    assert check(target) == 1
+    assert "lists stack, and agent-kit.lock has none" in capsys.readouterr().err
+
+
+def test_sync_refuses_a_module_the_kit_does_not_have(
+    module_kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    choose(target, "stack", "firebase")
+    assert sync(module_kit, target) == 1
+    err = capsys.readouterr().err
+    assert "names firebase, which the kit at v1.1.0 does not have" in err
+    assert "its modules are: stack" in err
+    assert not (target / LOCK).exists()
+    assert not (target / "AGENTS.md").exists()
+
+
+def test_check_fails_on_a_malformed_module_list(
+    module_kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert sync(module_kit, target) == 0
+    write(target, {"pyproject.toml": "[tool.agent-kit]\nmodules = 'stack'\n"})
+    assert check(target) == 1
+    assert "must be a list" in capsys.readouterr().err
+
+
+def test_a_lock_without_a_modules_line_reads_as_none(module_kit: Path, target: Path) -> None:
+    assert sync(module_kit, target) == 0
+    text = (target / LOCK).read_text(encoding="utf-8")
+    (target / LOCK).write_text(text.replace("modules = []\n", ""), encoding="utf-8")
+    assert "modules" not in (target / LOCK).read_text(encoding="utf-8")
+    assert check(target) == 0
+
+
+OWN = "the repository's own\n"
+
+
+@pytest.mark.parametrize(
+    "own",
+    [
+        pytest.param("AGENTS.md", id="a core file"),
+        pytest.param(".claude/skills/demo/SKILL.md", id="a file in a shipped directory"),
+    ],
+)
+def test_a_first_sync_refuses_to_overwrite_a_repository_file(
+    module_kit: Path, target: Path, own: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(target, {own: OWN})
+    assert sync(module_kit, target) == 1
+    err = capsys.readouterr().err
+    assert f"sync would overwrite {own}, which agent-kit.lock does not list" in err
+    assert "Nothing was written" in err
+    assert (target / own).read_text(encoding="utf-8") == OWN
+    assert not (target / LOCK).exists()
+    assert not (target / "docs/agent-kit/CLAUDE.md").exists()
+
+
+def test_enabling_a_module_refuses_to_overwrite_a_repository_file(
+    module_kit: Path, target: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert sync(module_kit, target) == 0
+    locked = (target / LOCK).read_bytes()
+    write(target, {".claude/rules/stack.md": OWN})
+    choose(target, "stack")
+    assert sync(module_kit, target) == 1
+    assert "sync would overwrite .claude/rules/stack.md" in capsys.readouterr().err
+    assert (target / ".claude/rules/stack.md").read_text(encoding="utf-8") == OWN
+    assert not (target / ".claude/skills/building").exists()
+    assert (target / LOCK).read_bytes() == locked
+
+
+def test_sync_refuses_an_overwrite_before_removing_a_dropped_module(
+    module_kit: Path, target: Path
+) -> None:
+    choose(target, "stack")
+    assert sync(module_kit, target) == 0
+    write(module_kit, {MANIFEST: MANIFEST_TEXT + '"NEW.md" = "NEW.md"\n', "NEW.md": "new\n"})
+    commit(module_kit, "v1.2.0")
+    write(target, {"NEW.md": OWN})
+    choose(target)
+    assert sync(module_kit, target) == 1
+    assert (target / ".claude/rules/stack.md").is_file()
+    assert (target / "NEW.md").read_text(encoding="utf-8") == OWN
+
+
+def test_sync_takes_over_a_file_that_already_matches(module_kit: Path, target: Path) -> None:
+    write(target, {"AGENTS.md": KIT_FILES["AGENTS.md"]})
+    assert sync(module_kit, target) == 0
+    assert check(target) == 0

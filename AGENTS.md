@@ -38,6 +38,7 @@ next sync; `scripts/agent_kit.py check` fails on an edit here. → kit ADR 0002,
 |---|---|---|
 | `manifests` | the manifests the dependency gate reads: `pyproject.toml`, `package.json`, `Cargo.toml` | `["pyproject.toml"]` |
 | `required-checks` | the checks the branch ruleset requires; each `checks / <job>` is a job in `checks.yml` | the kit's five, below |
+| `modules` | the kit's modules `sync` writes besides the core; `check` fails when `agent-kit.lock` holds others | `[]` |
 
 ## Read before changing anything
 
