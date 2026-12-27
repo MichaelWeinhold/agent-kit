@@ -776,8 +776,9 @@ def fetch(root: Path, lock: Lock, url: str) -> None:
             env=NO_PROMPT,
         )
     except CannotRunError as error:
+        reason = str(error).rstrip(".")
         raise CannotRunError(
-            f"the kit at {lock.commit} could not be fetched from {url}: {error}. Check the "
+            f"the kit at {lock.commit} could not be fetched from {url}: {reason}. Check the "
             "network and run the command again, or pass --kit-url <a clone URL of the kit>."
         ) from error
     if not present(root, lock.commit):

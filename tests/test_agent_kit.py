@@ -1175,6 +1175,17 @@ def test_a_failed_fetch_exits_2_and_writes_nothing(
     assert listed_modules(taken) is None
 
 
+def test_a_failed_fetch_ends_git_error_with_one_full_stop(
+    module_kit: Path, taken: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    capsys.readouterr()
+    missing = f"file://{tmp_path / 'absent'}"
+    assert cli(taken, missing, "modules", "--json") == 2
+    problem = json.loads(capsys.readouterr().out)["problems"][0]
+    assert "exists. Check the network" in problem
+    assert ".. " not in problem
+
+
 def test_a_commit_already_fetched_needs_no_network(
     module_kit: Path, taken: Path, tmp_path: Path
 ) -> None:
