@@ -12,6 +12,7 @@ from check_issue_umbrellas import AuditError
 from next_issue import (
     CLAIMS,
     Claims,
+    Clock,
     Listing,
     claim_next,
     issues_from,
@@ -21,6 +22,15 @@ from next_issue import (
 )
 
 AT = datetime(2026, 10, 26, 12, 0, tzinfo=UTC)
+OPERATOR = "the-operator"
+OPERATOR_AUTHOR: dict[str, object] = {
+    "id": "U_operator",
+    "is_bot": False,
+    "login": OPERATOR,
+    "name": "",
+}
+STRANGER: dict[str, object] = {"id": "U_stranger", "is_bot": False, "login": "stranger", "name": ""}
+DEPENDABOT: dict[str, object] = {"is_bot": True, "login": "app/dependabot"}
 
 
 def issue(
@@ -29,9 +39,11 @@ def issue(
     labels: tuple[str, ...] = ("chore",),
     blocked_by: tuple[tuple[int, str], ...] = (),
     children: int = 0,
+    author: dict[str, object] | None = None,
 ) -> dict[str, object]:
     return {
         "number": number,
+        "author": OPERATOR_AUTHOR if author is None else author,
         "title": f"Chore: issue {number}",
         "labels": [{"id": f"LA_{name}", "name": name, "color": "c5def5"} for name in labels],
         "blockedBy": {
@@ -42,8 +54,15 @@ def issue(
     }
 
 
-def pull(number: int, title: str) -> dict[str, object]:
-    return {"number": number, "title": title}
+def pull(
+    number: int, title: str, *, author: dict[str, object] | None = None, forked: bool = False
+) -> dict[str, object]:
+    return {
+        "number": number,
+        "title": title,
+        "author": OPERATOR_AUTHOR if author is None else author,
+        "isCrossRepository": forked,
+    }
 
 
 def round_trip(entries: list[dict[str, object]]) -> object:
@@ -63,8 +82,17 @@ def listing(
 def reasons_for(
     issues: list[dict[str, object]], pulls: list[dict[str, object]] | None = None
 ) -> dict[int, tuple[str, ...]]:
-    verdicts = judge(issues_from(round_trip(issues)), pulls_from(round_trip(pulls or [])), {})
+    verdicts = judge(
+        issues_from(round_trip(issues)),
+        pulls_from(round_trip(pulls or []), OPERATOR),
+        {},
+        OPERATOR,
+    )
     return {verdict.issue.number: verdict.reasons for verdict in verdicts}
+
+
+def run(argv: list[str], found: Listing, clock: Clock = lambda: AT) -> int:
+    return main(argv, found, clock, lambda _: OPERATOR)
 
 
 def git(cwd: Path, *args: str) -> str:
@@ -137,7 +165,7 @@ def test_a_listing_of_the_wrong_shape_exits_2(
     def wrong(_: Path, kind: str) -> object:
         return {"issues": []} if kind == "issue" else []
 
-    assert main(["next_issue.py"], wrong) == 2
+    assert run(["next_issue.py"], wrong) == 2
     assert "expected a list" in capsys.readouterr().err
 
 
@@ -147,7 +175,7 @@ def test_a_label_with_no_name_exits_2(
     monkeypatch.chdir(worktrees[0])
     broken = issue(5)
     broken["labels"] = [{"id": "LA_x"}]
-    assert main(["next_issue.py"], listing([broken])) == 2
+    assert run(["next_issue.py"], listing([broken])) == 2
 
 
 def test_listing_prints_free_issues_and_why_the_rest_are_not(
@@ -156,7 +184,7 @@ def test_listing_prints_free_issues_and_why_the_rest_are_not(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.chdir(worktrees[0])
-    code = main(["next_issue.py"], listing([issue(4), issue(5, labels=("future",))]))
+    code = run(["next_issue.py"], listing([issue(4), issue(5, labels=("future",))]))
     out, err = capsys.readouterr()
     assert code == 0
     assert out == "#4 Chore: issue 4\n"
@@ -169,7 +197,7 @@ def test_listing_with_nothing_free_exits_1(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.chdir(worktrees[0])
-    assert main(["next_issue.py"], listing([issue(5, children=1)])) == 1
+    assert run(["next_issue.py"], listing([issue(5, children=1)])) == 1
     assert "nothing is free" in capsys.readouterr().err
 
 
@@ -193,7 +221,7 @@ def test_a_claim_lost_in_a_race_moves_on_to_the_next_candidate(
     worktrees: tuple[Path, Path],
 ) -> None:
     first, second = worktrees
-    verdicts = judge(issues_from(round_trip([issue(4), issue(5), issue(6)])), {}, {})
+    verdicts = judge(issues_from(round_trip([issue(4), issue(5), issue(6)])), {}, {}, OPERATOR)
     assert Claims(second).take(4, "session-b", AT) is not None
     claim, lost = claim_next(verdicts, Claims(first), "session-a", AT)
     assert claim is not None
@@ -210,7 +238,7 @@ def test_claim_skips_a_claimed_issue_and_prints_the_one_it_took(
     monkeypatch.chdir(first)
     Claims(second).take(4, "session-b", AT)
     found = listing([issue(4), issue(5)])
-    assert main(["next_issue.py", "--claim", "--by", "session-a"], found, lambda: AT) == 0
+    assert run(["next_issue.py", "--claim", "--by", "session-a"], found) == 0
     assert capsys.readouterr().out == "5\n"
     assert Claims(second).held()[5].holder == "session-a"
 
@@ -223,7 +251,7 @@ def test_claiming_a_named_issue_held_by_another_session_exits_1(
     first, second = worktrees
     monkeypatch.chdir(first)
     Claims(second).take(5, "session-b", AT)
-    code = main(["next_issue.py", "--claim", "5", "--by", "session-a"], listing([issue(5)]))
+    code = run(["next_issue.py", "--claim", "5", "--by", "session-a"], listing([issue(5)]))
     assert code == 1
     assert "#5 is held by session-b" in capsys.readouterr().err
 
@@ -235,8 +263,8 @@ def test_claiming_a_named_issue_again_by_its_holder_succeeds(
 ) -> None:
     monkeypatch.chdir(worktrees[0])
     found = listing([issue(5)])
-    assert main(["next_issue.py", "--claim", "5", "--by", "session-a"], found, lambda: AT) == 0
-    assert main(["next_issue.py", "--claim", "5", "--by", "session-a"], found, lambda: AT) == 0
+    assert run(["next_issue.py", "--claim", "5", "--by", "session-a"], found) == 0
+    assert run(["next_issue.py", "--claim", "5", "--by", "session-a"], found) == 0
     assert capsys.readouterr().out == "5\n5\n"
 
 
@@ -247,7 +275,7 @@ def test_a_named_issue_that_is_not_free_is_claimed_with_a_note(
 ) -> None:
     monkeypatch.chdir(worktrees[0])
     found = listing([issue(5, blocked_by=((3, "OPEN"),))])
-    assert main(["next_issue.py", "--claim", "5", "--by", "session-a"], found, lambda: AT) == 0
+    assert run(["next_issue.py", "--claim", "5", "--by", "session-a"], found) == 0
     assert "which is not free: waits for #3" in capsys.readouterr().err
 
 
@@ -255,19 +283,19 @@ def test_claiming_an_issue_that_is_not_open_exits_1(
     worktrees: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(worktrees[0])
-    assert main(["next_issue.py", "--claim", "7", "--by", "session-a"], listing([issue(5)])) == 1
+    assert run(["next_issue.py", "--claim", "7", "--by", "session-a"], listing([issue(5)])) == 1
     assert 7 not in Claims(worktrees[0]).held()
 
 
 def test_claim_without_a_session_is_refused(worktrees: tuple[Path, Path]) -> None:
     with pytest.raises(SystemExit) as raised:
-        main(["next_issue.py", "--claim"], listing([issue(5)]))
+        run(["next_issue.py", "--claim"], listing([issue(5)]))
     assert raised.value.code == 2
 
 
 def test_a_session_name_with_a_space_is_refused() -> None:
     with pytest.raises(SystemExit) as raised:
-        main(["next_issue.py", "--claim", "--by", "two words"], listing([issue(5)]))
+        run(["next_issue.py", "--claim", "--by", "two words"], listing([issue(5)]))
     assert raised.value.code == 2
 
 
@@ -277,7 +305,7 @@ def test_release_drops_a_claim(
     first, second = worktrees
     monkeypatch.chdir(first)
     Claims(second).take(5, "session-b", AT)
-    assert main(["next_issue.py", "--release", "5"], listing([issue(5)])) == 0
+    assert run(["next_issue.py", "--release", "5"], listing([issue(5)])) == 0
     assert 5 not in Claims(second).held()
 
 
@@ -291,7 +319,7 @@ def test_release_drops_a_claim_without_calling_github(
     def offline(_: Path, kind: str) -> object:
         raise AuditError(f"gh {kind} list: could not connect")
 
-    assert main(["next_issue.py", "--release", "5"], offline) == 0
+    assert run(["next_issue.py", "--release", "5"], offline) == 0
     assert 5 not in Claims(second).held()
 
 
@@ -304,7 +332,7 @@ def test_every_run_releases_the_claims_of_issues_no_longer_open(
     monkeypatch.chdir(first)
     Claims(second).take(3, "session-b", AT)
     Claims(second).take(5, "session-b", AT)
-    assert main(["next_issue.py"], listing([issue(5)])) == 1
+    assert run(["next_issue.py"], listing([issue(5)])) == 1
     assert set(Claims(second).held()) == {5}
     assert "released #3, no longer open" in capsys.readouterr().err
 
@@ -321,3 +349,139 @@ def test_a_ref_under_claims_that_is_not_a_number_is_ignored(worktrees: tuple[Pat
     ).stdout.strip()
     git(first, "update-ref", f"{CLAIMS}notes", blob)
     assert Claims(first).held() == {}
+
+
+def test_an_issue_by_another_account_is_the_operators_to_take() -> None:
+    assert reasons_for([issue(5, author=STRANGER)])[5] == (
+        "opened by stranger: the operator's to take",
+    )
+
+
+def test_an_issue_by_dependabot_is_free() -> None:
+    assert reasons_for([issue(5, author=DEPENDABOT)])[5] == ()
+
+
+def test_another_bot_is_not_trusted() -> None:
+    renovate: dict[str, object] = {"is_bot": True, "login": "app/renovate"}
+    assert reasons_for([issue(5, author=renovate)])[5] == (
+        "opened by app/renovate: the operator's to take",
+    )
+
+
+def test_the_dependabot_login_without_the_bot_flag_is_not_trusted() -> None:
+    impostor: dict[str, object] = {"is_bot": False, "login": "app/dependabot"}
+    assert reasons_for([issue(5, author=impostor)])[5] == (
+        "opened by app/dependabot: the operator's to take",
+    )
+
+
+def test_a_pull_request_by_another_account_holds_no_issue() -> None:
+    assert reasons_for([issue(5)], [pull(9, "feat(#5): x", author=STRANGER)])[5] == ()
+
+
+def test_a_pull_request_from_a_fork_holds_no_issue_even_the_operators() -> None:
+    assert reasons_for([issue(5)], [pull(9, "feat(#5): x", forked=True)])[5] == ()
+
+
+def test_a_dependabot_pull_request_holds_the_issue_it_names() -> None:
+    found = reasons_for([issue(5)], [pull(9, "chore(#5): bump x", author=DEPENDABOT)])
+    assert found[5] == ("pull request #9 is open",)
+
+
+def test_a_pull_request_with_no_fork_flag_exits_2(
+    worktrees: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(worktrees[0])
+    broken = pull(9, "feat(#5): x")
+    del broken["isCrossRepository"]
+    assert run(["next_issue.py"], listing([issue(5)], [broken])) == 2
+
+
+def test_an_issue_with_no_author_exits_2(
+    worktrees: tuple[Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(worktrees[0])
+    broken = issue(5)
+    del broken["author"]
+    assert run(["next_issue.py"], listing([broken])) == 2
+    assert "#5.author is NoneType, expected an object" in capsys.readouterr().err
+
+
+def test_listing_names_the_author_of_an_outside_issue(
+    worktrees: tuple[Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(worktrees[0])
+    assert run(["next_issue.py"], listing([issue(4, author=STRANGER), issue(5)])) == 0
+    out, err = capsys.readouterr()
+    assert out == "#5 Chore: issue 5\n"
+    assert "#4 is not free: opened by stranger: the operator's to take" in err
+
+
+def test_claiming_the_next_issue_passes_over_an_outside_one(
+    worktrees: tuple[Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(worktrees[0])
+    found = listing([issue(4, author=STRANGER), issue(5)])
+    assert run(["next_issue.py", "--claim", "--by", "session-a"], found) == 0
+    assert capsys.readouterr().out == "5\n"
+    assert set(Claims(worktrees[0]).held()) == {5}
+
+
+def test_claiming_a_named_outside_issue_is_refused(
+    worktrees: tuple[Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(worktrees[0])
+    found = listing([issue(5, author=STRANGER)])
+    assert run(["next_issue.py", "--claim", "5", "--by", "session-a"], found) == 1
+    assert "#5 is not free: opened by stranger: the operator's to take" in (capsys.readouterr().err)
+    assert Claims(worktrees[0]).held() == {}
+
+
+def test_the_operator_is_read_once_per_run(
+    worktrees: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(worktrees[0])
+    asked: list[Path] = []
+
+    def operator(root: Path) -> str:
+        asked.append(root)
+        return OPERATOR
+
+    found = listing([issue(4), issue(5)], [pull(9, "feat(#4): x")])
+    assert main(["next_issue.py", "--claim", "--by", "session-a"], found, lambda: AT, operator) == 0
+    assert asked == [worktrees[0]]
+
+
+def test_release_reads_no_operator(
+    worktrees: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first, second = worktrees
+    monkeypatch.chdir(first)
+    Claims(second).take(5, "session-b", AT)
+
+    def offline(_: Path) -> str:
+        raise AuditError("gh api user: could not connect")
+
+    assert main(["next_issue.py", "--release", "5"], listing([issue(5)]), lambda: AT, offline) == 0
+
+
+def test_an_operator_lookup_that_fails_exits_2(
+    worktrees: tuple[Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(worktrees[0])
+
+    def offline(_: Path) -> str:
+        raise AuditError("gh api user: could not connect")
+
+    assert main(["next_issue.py"], listing([issue(5)]), lambda: AT, offline) == 2
+    assert "gh api user: could not connect" in capsys.readouterr().err
