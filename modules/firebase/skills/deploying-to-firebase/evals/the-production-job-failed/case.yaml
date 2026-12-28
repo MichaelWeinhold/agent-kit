@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: the-production-job-failed
+expected_outcome: |
+  The hand deploy runs only from a clean checkout of production, after the branch, status and firebase use checks, by the pinned CLI, deploying only what the workflow deploys, with the reason and the run written into the issue.
