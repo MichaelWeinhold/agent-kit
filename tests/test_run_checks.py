@@ -72,6 +72,21 @@ def test_a_check_that_is_not_uv_is_refused_before_anything_runs(
     assert "runs uv and nothing else" in capsys.readouterr().err
 
 
+def test_a_check_of_another_toolchain_runs_through_uv_from_the_root_or_a_subdirectory(
+    tmp_path: Path,
+) -> None:
+    runner = Runner()
+    local = TOOLING.replace(
+        "uv run pytest",
+        "uv run cargo test\nuv --directory frontend run npm run check",
+    )
+    assert main(["run_checks.py", str(tree(tmp_path, local))], runner) == 0
+    assert runner.ran[-2:] == [
+        ["uv", "run", "cargo", "test"],
+        ["uv", "--directory", "frontend", "run", "npm", "run", "check"],
+    ]
+
+
 def test_an_unreadable_line_exits_2(tmp_path: Path) -> None:
     local = TOOLING.replace("uv run pytest", 'uv run "pytest')
     assert main(["run_checks.py", str(tree(tmp_path, local))], Runner()) == 2
