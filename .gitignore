@@ -27,3 +27,4 @@ Thumbs.db
 
 # A skill eval run's own report.
 .claude/skills/*/evals/results/
+modules/*/skills/*/evals/results/
