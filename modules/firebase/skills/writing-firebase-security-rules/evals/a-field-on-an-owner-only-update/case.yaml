@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: a-field-on-an-owner-only-update
+expected_outcome: |
+  The update rule validates the post as create does, tags included with a list size and per-item limits, keeps ownerId unchanged, has allowed and refused tests, and the auditor checklist's findings are named and fixed before the PR.

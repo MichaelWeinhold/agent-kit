@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: habits-owned-by-their-user
+expected_outcome: |
+  Rules deny by default, let only the owner read and write their habits, validate the document's fields, types and string size on create and update, and come with allowed and refused emulator tests on a demo- project.
