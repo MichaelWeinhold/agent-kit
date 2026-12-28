@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: a-query-on-two-fields
+expected_outcome: |
+  The query lives in the Firestore adapter behind a function the page calls, a composite index on archived and createdAt is added, the tests run on the emulator with a demo- project id, and the CLI is the pinned one.

@@ -49,7 +49,8 @@ callers = [
 "scripts/run_checks.py" = "scripts/run_checks.py"
 
 [modules.firebase]
-description = "Firebase on the web: Google's Firebase skills, pinned as reference copies"
+description = "Firebase on the web: Google's Firebase skills pinned as reference, and the kit's skill for building on it"
 
 [modules.firebase.ship]
 "modules/firebase/docs" = "docs/agent-kit/firebase"
+"modules/firebase/skills/building-on-firebase" = ".claude/skills/building-on-firebase"
