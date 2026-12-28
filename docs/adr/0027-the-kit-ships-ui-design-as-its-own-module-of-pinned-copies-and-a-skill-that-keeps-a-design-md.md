@@ -1,6 +1,6 @@
 # 27. The kit ships UI design as its own module of pinned copies and a skill that keeps a DESIGN.md
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-28
 - **Issue:** #211
 
@@ -141,7 +141,7 @@ tell without the operator's eye, and a false positive stops no push.
 
 ## Follow-ups
 
-Filed as sub-issues of issue 211 once this ADR is accepted:
+Filed as sub-issues of issue 211:
 
 1. The `ui-design` module ships the 23 copies at their pins, with the `designing-a-ui`
    skill, its evals and one rendered pair (D1–D3, D5–D7, D9).
