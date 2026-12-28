@@ -31,3 +31,4 @@ This file is generated from the ADRs beside it. Change an ADR, then run
 | [0024](0024-the-kit-ships-the-two-stack-neutral-ui-guides-as-a-web-ui-module-of-pinned-copies-a-skill-names.md) | The kit ships the two stack-neutral UI guides as a web-ui module of pinned copies a skill names | Accepted |
 | [0025](0025-the-kit-ships-firebase-as-a-module-of-pinned-upstream-copies-and-three-skills-the-kit-writes.md) | The kit ships Firebase as a module of pinned upstream copies and three skills the kit writes | Accepted |
 | [0026](0026-a-check-of-another-toolchain-is-a-uv-run-line-in-the-tooling-block.md) | A check of another toolchain is a `uv run` line in the Tooling block | Accepted |
+| [0027](0027-the-kit-ships-ui-design-as-its-own-module-of-pinned-copies-and-a-skill-that-keeps-a-design-md.md) | The kit ships UI design as its own module of pinned copies and a skill that keeps a DESIGN.md | Proposed |
