@@ -96,6 +96,11 @@ These are mechanisms, and hold whether or not a procedure is read:
 **Work every issue in its own `git worktree`**, never in the shared checkout, which stays
 on `main`. → kit ADR 0007, D1.
 
+**Write a check of another toolchain as a Tooling line `uv run <binary> …`**, and one
+that runs in a subdirectory as `uv --directory <dir> run <binary> …`;
+`scripts/run_checks.py` refuses a line that starts anything but `uv`.
+→ kit ADR 0026, D1 and D2.
+
 **Run the `## Tooling` block locally before every push**; CI confirms a green result,
 never discovers it. **Merge a PR only once its gate is green, and only through the
 ruleset**: its pipeline finished green under `main-gate = "ci"`, `scripts/merge_gate.py`
