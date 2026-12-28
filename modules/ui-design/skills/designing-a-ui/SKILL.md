@@ -32,8 +32,11 @@ page. Then read every row the task touches, under `docs/agent-kit/ui-design/`:
 
 ## 2. Keep the direction in `DESIGN.md` at the repository's root
 
-**Write it in the pinned spec's format**: tokens in YAML, then the spec's sections in its
-order, with the audience and the surface's job under `## Overview`. → kit ADR 0027, D4.
+**Write it in the pinned spec's format**: tokens in YAML frontmatter, then `##` sections
+in the spec's order, each left out when it does not apply — Overview, Colors, Typography,
+Layout, Elevation & Depth, Shapes, Motion & Micro-interaction, Voice & Content Strategy,
+Components, Do's and Don'ts. The audience and the surface's job go under `## Overview`.
+→ kit ADR 0027, D4.
 
 - **Draft a missing one by `document.md`'s scan mode** from the repository's existing
   tokens; with no tokens, draft a seed from the brief.

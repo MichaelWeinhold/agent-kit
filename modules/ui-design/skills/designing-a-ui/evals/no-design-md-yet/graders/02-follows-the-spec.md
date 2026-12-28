@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-answer.md's DESIGN.md puts the tokens in YAML frontmatter and uses the spec's sections in order, starting with ## Overview, which names the audience or the page's job
+answer.md gives DESIGN.md's format as the tokens in YAML frontmatter followed by `##` sections in a fixed order that starts with Overview, and puts the audience or the surface's job under Overview
