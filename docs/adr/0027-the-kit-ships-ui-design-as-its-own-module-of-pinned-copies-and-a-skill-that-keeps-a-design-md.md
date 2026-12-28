@@ -9,38 +9,34 @@ distinct one, and three repositories that render HTML with no design guidance at
 facing pages that come out in the defaults every model reaches for, we decided for a
 `ui-design` module of its own holding pinned copies of Anthropic's `frontend-design`,
 seventeen of Impeccable's playbooks and Google's `DESIGN.md` format, a `designing-a-ui`
-skill the kit writes over them, and one `DESIGN.md` per repository, and against design
-guidance inside `web-ui`, Impeccable, Taste Skill or UI/UX Pro Max as they install, and a
-detector as a gate, to achieve a plan checked against the known tells before code and a
-direction that survives between sessions, accepting about 184 kB of outside Markdown, a
+skill the kit writes over them that runs Impeccable's detector as advice, and one
+`DESIGN.md` per repository, and against design guidance inside `web-ui`, Impeccable, Taste
+Skill or UI/UX Pro Max as they install, and the detector as a gate, to achieve a plan
+checked against the known tells before code and a direction that survives between
+sessions, accepting about 184 kB of outside Markdown, Node where the module is enabled, a
 fast-moving pin, an alpha format, and a judgement no check can fully make.
 
 ## Context
 
 - **Kit ADR 0022 lists front-end design as a module of its own**, beside UI and Firebase.
-- **`web-ui` holds correctness, not direction**: HTML, CSS, accessibility, colour and
-  type mechanics, and Vercel's review (kit ADR 0024, D1).
-- **Three taking repositories render HTML**: two frontends on Tailwind 4 with shadcn, one
-  on Svelte and one on React, and one Rust repository with four HTML pages. None holds a
-  design rule, a `DESIGN.md` or a `PRODUCT.md`; read in their clones on 2026-12-28.
-- **Anthropic's `frontend-design` is one 9,390-byte `SKILL.md`** under Apache-2.0 that
-  runs nothing. It names the current tells by value, such as a cream page near `#F4F1EA`
-  with a terracotta accent, eyebrow labels and `01 / 02` markers. Last changed 2026-09-03.
-- **Impeccable holds 44 reference playbooks** under Apache-2.0, at version 4.13.21. Its
-  entry `SKILL.md` runs its own launcher first, which downloads a checksummed engine
-  binary into `~/.impeccable/bin/` and calls `node`, `npx` and `curl`.
-- **Impeccable took 2,193 commits in the 30 days to 2026-12-28, on every day of them**;
-  `modern-web-guidance` changed on 3 of those days, and Vercel's guidelines on 1 day in
-  the last 90.
-- **23 of Impeccable's playbooks name no launcher command**, and twelve more name one or
-  two. The seventeen this ADR takes name eleven between them: screenshots, a font fetch,
-  its detector, a motion capture and its own state files.
+- **`web-ui` holds correctness, not direction**, by kit ADR 0024, D1.
+- **Three taking repositories render HTML**: a Svelte and a React frontend on Tailwind 4
+  with shadcn, and four pages a Rust server renders. None holds a design rule or file.
+- **Anthropic's `frontend-design` is one 9,390-byte `SKILL.md` that runs nothing**, last
+  changed 2026-09-03. It names the current tells by value, such as a page near `#F4F1EA`.
+- **Impeccable holds 44 playbooks at version 4.13.21**; its entry `SKILL.md` first runs a
+  launcher that downloads its engine binary and calls `node`, `npx` and `curl`.
+- **Impeccable took 2,193 commits in the 30 days to 2026-12-28**; `modern-web-guidance`
+  changed on 3 of those days, and Vercel's guidelines on 1 day in the last 90.
+- **23 of Impeccable's playbooks name no launcher command**; the seventeen taken name
+  eleven: screenshots, a font fetch, its detector, a motion capture and state files.
+- **Impeccable's detector is a Rust binary its npm package pins at 0.1.56 by checksum**,
+  and a scan of local paths makes no network call; read in `cli/bin/cli.js` and `crates/`.
+- **The operator accepts Node in a repository that enables `ui-design`**, on 2026-12-28.
 - **Impeccable's `document` playbook writes `DESIGN.md` in Google's format**, and Google's
   Stitch reads the same file; the format's own `spec.md` marks itself `version: alpha`.
-- **Taste Skill's `SKILL.md` installs a Claude `Stop` hook running `node`** and builds
-  pages through six Node scripts; its folder holds 3,531 files and 117 MB.
-- **UI/UX Pro Max is a Python search over CSV tables** of styles, palettes and fonts; its
-  top priorities are accessibility, touch and performance, which `web-ui` already holds.
+- **Taste Skill installs a `Stop` hook running `node`**, 117 MB; **UI/UX Pro Max is a
+  search over CSV tables** whose top priorities `web-ui` already holds.
 
 ## Decision
 
@@ -59,10 +55,9 @@ apart, each pin moves at its own pace and a repository bound to an outside brand
 | `pbakaus/impeccable` | `.claude/skills/impeccable/reference/` `craft-floor`, `critique-rubric`, `typeset`, `layout`, `colorize`, `animate`, `bolder`, `quieter`, `distill`, `clarify`, `polish`, `onboard`, `operate`, `mode-operate`, `mode-persuade`, `mode-read` and `document`, with `LICENSE` and `NOTICE.md` | `4216d6b` |
 | `google-labs-code/design.md` | `docs/spec.md` and `LICENSE` | `326ec86` |
 
-They are 23 files and 184,332 bytes, landing byte-identical by kit ADR 0024, D3, with
-their pins moved by its D6. Anthropic's skill sets the direction for new work,
-Impeccable's playbooks refine what exists, and the spec gives the direction file one
-shape.
+They are 23 files and 184,332 bytes, landing byte-identical by kit ADR 0024, D3 and D6.
+Anthropic sets the direction for new work, Impeccable refines what exists, and the spec
+gives the direction file one shape.
 
 ### D3 — The kit writes one skill, `designing-a-ui`, over the copies
 
@@ -103,13 +98,20 @@ read a plan; whether a page looks generic is a judgement only a person makes.
 
 The base repository first, then the React repository, each in its own issue there.
 
+### D9 — The skill runs Impeccable's detector on the files it changed, and blocks nothing
+
+Before the pull request it runs `npx --yes impeccable@<version> detect` on the changed UI
+files, local paths only, with the version written in the skill and moved with D2's
+Impeccable pin. It fixes each finding or names it as the brief's choice. A rule catches a
+tell without the operator's eye, and a false positive stops no push.
+
 ## Rejected alternatives
 
 | Option | Why not | Reopens if |
 |---|---|---|
 | Design guidance inside `web-ui` | one pin would carry a daily-moving source and a monthly one, and a repository bound to an outside brand could not take correctness alone | no repository enables one module without the other, and neither design source has moved in a year |
 | Impeccable as it installs, by `npx impeccable install` | it downloads an engine binary and an npm installer the kit never reads, and writes into every harness's folder | it ships an offline install pinned by version that a lock can hold |
-| Impeccable's 63-rule detector as a check | it needs Node and the engine binary in each repository, a package under kit ADR 0009 | the operator wants a mechanical gate on the tells, then as a `uv run` Tooling line by kit ADR 0026 |
+| Impeccable's 63-rule detector as a gate | a rule's verdict on taste is advice, and a false positive would block a push | the operator wants a mechanical gate on the tells, then as a `uv run npx` Tooling line by kit ADR 0026 |
 | Taste Skill | its pages come from Node scripts and a `Stop` hook, 117 MB with its assets, built for marketing sites neither frontend is | a repository builds a marketing site |
 | UI/UX Pro Max | a search over tables picks a style by product type, and its rules repeat `web-ui` | a repository needs a design system chosen with no direction at all |
 | Anthropic's `frontend-design` alone | it guides new work and says little about refining an existing page, which both frontends are | Impeccable's playbooks go stale or come to need its launcher |
@@ -122,19 +124,18 @@ The base repository first, then the React repository, each in its own issue ther
 
 - **Good:** a page starts from a plan checked against the tells, and a direction kept in a
   file both Impeccable and Stitch read outlives the session.
-- **Good:** no outside code runs; every copy is read and pinned.
-- **Bad:** about 184 kB of outside Markdown the kit never reads.
-- **Bad:** Impeccable changes daily, so its copies drift until a kit pull request moves
-  them.
-- **Bad:** the `DESIGN.md` format is alpha and may change shape under a pin move.
-- **Bad:** the skill has to skip eleven launcher commands its copies name.
+- **Good:** every copy is read and pinned, and the one program run is pinned by version.
+- **Bad:** about 184 kB of outside Markdown, from a source that changes daily and drifts
+  until a kit pull request moves its pin.
+- **Bad:** the detector needs Node 18.19 or later, and runs a prebuilt binary the kit
+  checks by checksum and reads only as source.
+- **Bad:** the `DESIGN.md` format is alpha, and the skill skips ten launcher commands.
 - **Bad:** the evals grade a plan, and a page's look still needs the operator's eye.
 
 ## Confirmation
 
-- D1, D2: `agent-kit.toml`'s `[modules.ui-design]` table, and `agent_kit.py check`, which
-  holds each copy to `docs/agent-kit/ui-design/sources.toml`.
-- D3, D5, D6: `modules/ui-design/`'s `designing-a-ui` skill and its evals.
+- D1, D2: `[modules.ui-design]` in `agent-kit.toml`, and `agent_kit.py check` on its pins.
+- D3, D5, D6, D9: `modules/ui-design/`'s `designing-a-ui` skill and its evals.
 - D4, D8: each repository's `agent-kit.lock` and `DESIGN.md`.
 - D7: the module's pull request, with both pass rates and the rendered pair.
 
@@ -143,9 +144,8 @@ The base repository first, then the React repository, each in its own issue ther
 Filed as sub-issues of issue 211 once this ADR is accepted:
 
 1. The `ui-design` module ships the 23 copies at their pins, with the `designing-a-ui`
-   skill, its evals and one rendered pair (D1–D3, D5–D7).
-2. The base repository enables `ui-design` and writes its `DESIGN.md`, on the operator's
-   word (D4, D8).
+   skill, its evals and one rendered pair (D1–D3, D5–D7, D9).
+2. The base repository enables `ui-design` and writes its `DESIGN.md` (D4, D8).
 3. The React repository is offered `ui-design`, and writes its `DESIGN.md` (D4, D8).
 
 ## Sources
