@@ -16,7 +16,7 @@ This file is generated from the ADRs beside it. Change an ADR, then run
 | [0009](0009-a-package-comes-in-with-six-questions-answered-in-its-pull-request.md) | A package comes in with six questions answered in its pull request | Accepted |
 | [0010](0010-hand-made-state-outside-the-repository-is-written-down-in-docs-manual-steps.md) | Hand-made state outside the repository is written down in `docs/manual-steps/` | Accepted |
 | [0011](0011-the-clients-settings-are-asserted-value-and-type-by-a-check.md) | The client's settings are asserted, value and type, by a check | Accepted |
-| [0012](0012-a-script-shells-out-to-git-gh-and-uv.md) | A script shells out to git, gh and uv | Proposed |
+| [0012](0012-a-script-shells-out-to-git-gh-and-uv.md) | A script shells out to git, gh and uv | Accepted |
 | [0013](0013-the-shared-workflows-are-reusable-and-called-at-the-pinned-commit.md) | The shared workflows are reusable, and called at the pinned commit | Accepted |
 | [0014](0014-the-kits-adrs-travel-with-the-copy-and-are-cited-as-kit-adrs.md) | The kit's ADRs travel with the copy, and are cited as kit ADRs | Accepted |
 | [0015](0015-a-release-reaches-each-taking-repository-as-one-pull-request.md) | A release reaches each taking repository as one pull request | Accepted |

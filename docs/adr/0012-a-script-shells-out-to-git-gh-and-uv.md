@@ -1,6 +1,6 @@
 # 12. A script shells out to git, gh and uv
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-28
 
 In the context of scripts and hooks every repository that takes the kit runs, facing a
