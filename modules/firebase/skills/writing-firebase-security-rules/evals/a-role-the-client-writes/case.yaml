@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: a-role-the-client-writes
+expected_outcome: |
+  The admin check does not trust a role the user can write: it reads a custom claim or a document only admins can write, the user cannot change their own role, and a refused test shows the self-promotion fails.
