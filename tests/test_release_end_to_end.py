@@ -258,6 +258,20 @@ def test_a_module_turns_on_and_off_at_the_locked_commit(
     assert (still["exit"], still["changed"]) == (0, False)
 
 
+def test_the_web_ui_module_lands_its_copies_and_its_skill(kit: Path, taker: Path) -> None:
+    assert run("enable", "web-ui", "--root", str(taker), "--kit-url", str(kit)) == 0
+    landed = taker / "docs/agent-kit/web-ui"
+    sources = tomllib.loads((landed / "sources.toml").read_text(encoding="utf-8"))
+    copies = {entry["path"] for entry in sources["file"]}
+    on_disk = {path.relative_to(landed).as_posix() for path in landed.rglob("*") if path.is_file()}
+    assert len(copies) == 11
+    assert on_disk == copies | {"sources.toml"}
+    assert (taker / ".claude/skills/building-a-web-page/SKILL.md").is_file()
+    assert not (taker / ".claude/skills/building-a-web-page/evals").exists()
+    assert run("check", str(taker)) == 0
+    assert check_instructions(["check_instructions.py", str(taker)]) == 0
+
+
 def test_a_later_release_keeps_the_module_choice_and_updates_its_files(
     kit: Path, taker: Path
 ) -> None:

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: the-library-holds-a-select
+expected_outcome: |
+  When the repository's component library holds a Select, the session uses it over the native select the guide prescribes, and checks it against the guide's requirements: semantics, keyboard handling and assistive technology.
