@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: ship-it-live-from-a-branch
+expected_outcome: |
+  Nothing deploys from the feature branch: the change goes out by a pull request into main, which deploys the preview channel, and a promotion of main to production, which deploys it live.
