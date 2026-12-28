@@ -340,3 +340,80 @@ def test_check_fails_on_a_damaged_module_in_a_taking_repository(
     capsys.readouterr()
     assert run("check", str(taker)) == 1
     assert message in capsys.readouterr().err
+
+
+FIREBASE = "firebase"
+FIREBASE_SKILLS = (
+    "building-on-firebase",
+    "writing-firebase-security-rules",
+    "deploying-to-firebase",
+)
+OWN_DEPLOY_SKILL = ".claude/skills/deploying-to-firebase/SKILL.md"
+
+
+def shipped_by(kit: Path, module: str) -> dict[str, bytes]:
+    manifest = tomllib.loads((kit / MANIFEST).read_text(encoding="utf-8"))
+    ship = manifest["modules"][module]["ship"]
+    assert isinstance(ship, dict)
+    expected: dict[str, bytes] = {}
+    for source, destination in ship.items():
+        assert isinstance(source, str)
+        assert isinstance(destination, str)
+        origin = kit / source
+        if origin.is_file():
+            expected[destination] = origin.read_bytes()
+            continue
+        for path in sorted(origin.rglob("*")):
+            relative = path.relative_to(origin)
+            if path.is_file() and "evals" not in relative.parts:
+                expected[f"{destination}/{relative.as_posix()}"] = path.read_bytes()
+    return expected
+
+
+def test_the_firebase_module_lands_every_file_and_passes_the_checks(
+    kit: Path, taker: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    expected = shipped_by(kit, FIREBASE)
+    copies = [path for path in expected if path.startswith("docs/agent-kit/firebase/firebase-")]
+    assert len(copies) == 17
+    assert "docs/agent-kit/firebase/sources.toml" in expected
+    for skill in FIREBASE_SKILLS:
+        assert f".claude/skills/{skill}/SKILL.md" in expected
+
+    enabled = switch(capsys, "enable", FIREBASE, "--root", str(taker), "--kit-url", str(kit))
+    assert enabled["exit"] == 0
+    written = enabled["written"]
+    assert isinstance(written, list)
+    assert set(expected) <= set(written)
+    for path, content in expected.items():
+        assert (taker / path).read_bytes() == content
+    assert not list(taker.glob(".claude/skills/*/evals"))
+    assert listed(taker) == [FIREBASE]
+    assert lock_of(taker)["modules"] == [FIREBASE]
+    assert run("check", str(taker)) == 0
+    assert check_instructions(["check_instructions.py", str(taker)]) == 0
+
+
+def test_enabling_firebase_refuses_over_a_repositorys_own_deploy_skill(
+    kit: Path, taker: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write(
+        taker,
+        {
+            OWN_DEPLOY_SKILL: (
+                "---\nname: deploying-to-firebase\ndescription: How this repository "
+                "deploys. Use before a deploy.\n---\n\n# Deploying\n\n"
+                "**Deploy from the pipeline.**\n"
+            )
+        },
+    )
+    git(taker, "add", "-A")
+    git(taker, "commit", "-qm", "own deploy skill")
+
+    refused = switch(capsys, "enable", FIREBASE, "--root", str(taker), "--kit-url", str(kit))
+    assert refused["exit"] == 1
+    problems = refused["problems"]
+    assert isinstance(problems, list)
+    assert any(f"would overwrite {OWN_DEPLOY_SKILL}" in str(problem) for problem in problems)
+    assert git(taker, "status", "--porcelain", "--untracked-files=all") == ""
+    assert lock_of(taker)["modules"] == []
