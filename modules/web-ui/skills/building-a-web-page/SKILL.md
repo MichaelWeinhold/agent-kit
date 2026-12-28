@@ -1,6 +1,6 @@
 ---
 name: building-a-web-page
-description: Which pinned guide to read before writing a web page, a component or a stylesheet, in any stack — HTML, CSS, accessibility, colour, type, dark mode, layout and tables — and the review every changed page passes before a frontend pull request opens. Use before writing or changing anything a browser renders, and before opening a pull request that changes one.
+description: Which pinned guide to read before writing a web page, a component or a stylesheet, in any stack — HTML, CSS, accessibility, colour, type, dark mode, layout and tables — and the review every changed page passes before a frontend pull request opens. Use before writing or changing anything a browser renders, before opening a pull request that changes one, and whenever a guide under docs/agent-kit/web-ui/ is read or quoted, or points at a guide or a command that is not there.
 ---
 
 # Building a web page
