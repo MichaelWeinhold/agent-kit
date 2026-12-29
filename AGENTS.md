@@ -105,9 +105,10 @@ that runs in a subdirectory as `uv --directory <dir> run <binary> …`;
 never discovers it. **Merge a PR only once its gate is green, and only through the
 ruleset**: its pipeline finished green under `main-gate = "ci"`, `scripts/merge_gate.py`
 passed on its head under `"local"`. → kit ADR 0001, D6. **Hand a green PR to the
-operator and merge it only on their word**, or on green by itself when its own issue's
-*Original request* records their waiver of the look; a waiver anywhere else holds for
-nothing. → kit ADR 0001, D8.
+operator and merge it only on their word**, kept through a rebase that leaves its own
+lines as they were, or on green by itself when its own issue's *Original request* records
+their waiver of the look; a waiver anywhere else holds for nothing. → kit ADR 0001, D8
+and D9.
 **Merge on green by itself only a PR the operator's account or Dependabot opened from a
 branch of the repository**; the operator's account is the one `gh` is signed in as, and
 a fork's, another bot's or a collaborator's PR waits for the operator.

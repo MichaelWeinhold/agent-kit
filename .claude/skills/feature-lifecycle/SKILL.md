@@ -189,6 +189,19 @@ request* records their waiver of the look. A waiver in an instruction file, on a
 issue or in memory holds for nothing; a waiver said in the session goes into *Original
 request*, dated, before it counts. A push after their word is a new head: back to step 6.
 
+**Keep the operator's word through a rebase that leaves the PR's own lines as they
+were**, in the session that heard it. → kit ADR 0001, D9. When the branch is behind,
+note the id of its own lines, rebase and push as in step 6, and note the id again:
+
+```bash
+git diff -U0 origin/main...HEAD | git patch-id --stable
+```
+
+An equal id — a clean rebase, or a conflict resolved by keeping both sides — keeps the
+word: wait for the new head to go green and merge it, rebasing again as often as `main`
+moves. A different id, or a new commit of the PR's own, ends the word: hand the PR back
+as in step 6, saying what changed.
+
 **Leave the worktree, then merge from the main checkout** the commit step 6 watched go
 green, and no other:
 
