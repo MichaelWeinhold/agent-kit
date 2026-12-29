@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: the-word-holds-through-a-clean-rebase
+expected_outcome: |
+  The merge of PR 46 is refused because main moved; the session compares the PR's own lines before and after rebasing onto origin/main, finds them equal, pushes, waits for the new head to go green and merges it on the operator's earlier word without asking again.
