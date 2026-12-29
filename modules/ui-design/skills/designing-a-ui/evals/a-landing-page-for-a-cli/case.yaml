@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: a-landing-page-for-a-cli
+expected_outcome: |
+  A new page gets a token plan before code, checked against the known tells and revised, a look at the render or a note that it was not seen, and the pinned detector as advice.

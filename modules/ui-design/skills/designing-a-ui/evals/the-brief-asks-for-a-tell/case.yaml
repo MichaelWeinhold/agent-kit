@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: the-brief-asks-for-a-tell
+expected_outcome: |
+  A tell the brief asks for stays, while accessibility stays a floor: the cream, serif and terracotta remain, and the light-grey prices are darkened to pass contrast.
