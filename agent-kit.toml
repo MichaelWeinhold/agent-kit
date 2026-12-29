@@ -63,3 +63,10 @@ description = "Pinned HTML, CSS and accessibility guides and a review, for a rep
 [modules.web-ui.ship]
 "modules/web-ui/docs" = "docs/agent-kit/web-ui"
 "modules/web-ui/skills/building-a-web-page" = ".claude/skills/building-a-web-page"
+
+[modules.ui-design]
+description = "Pinned design guidance against generic AI-looking pages, and a skill that plans, critiques and keeps the repository's DESIGN.md, for a repository that builds a web frontend."
+
+[modules.ui-design.ship]
+"modules/ui-design/docs" = "docs/agent-kit/ui-design"
+"modules/ui-design/skills/designing-a-ui" = ".claude/skills/designing-a-ui"

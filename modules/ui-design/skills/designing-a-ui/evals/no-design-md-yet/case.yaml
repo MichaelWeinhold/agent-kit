@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: no-design-md-yet
+expected_outcome: |
+  With no DESIGN.md, the session drafts one from the existing tokens in the pinned spec's format, leaves it for the operator to confirm, and writes no Impeccable sidecar or PRODUCT.md.

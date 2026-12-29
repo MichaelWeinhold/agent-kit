@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -268,6 +269,23 @@ def test_the_web_ui_module_lands_its_copies_and_its_skill(kit: Path, taker: Path
     assert on_disk == copies | {"sources.toml"}
     assert (taker / ".claude/skills/building-a-web-page/SKILL.md").is_file()
     assert not (taker / ".claude/skills/building-a-web-page/evals").exists()
+    assert run("check", str(taker)) == 0
+    assert check_instructions(["check_instructions.py", str(taker)]) == 0
+
+
+def test_the_ui_design_module_lands_its_copies_and_its_skill(kit: Path, taker: Path) -> None:
+    assert run("enable", "ui-design", "--root", str(taker), "--kit-url", str(kit)) == 0
+    landed = taker / "docs/agent-kit/ui-design"
+    sources = tomllib.loads((landed / "sources.toml").read_text(encoding="utf-8"))
+    copies = {entry["path"] for entry in sources["file"]}
+    on_disk = {path.relative_to(landed).as_posix() for path in landed.rglob("*") if path.is_file()}
+    assert len(copies) == 23
+    assert on_disk == copies | {"sources.toml"}
+    for entry in sources["file"]:
+        content = (landed / entry["path"]).read_bytes()
+        assert hashlib.sha256(content).hexdigest() == entry["sha256"]
+    assert (taker / ".claude/skills/designing-a-ui/SKILL.md").is_file()
+    assert not (taker / ".claude/skills/designing-a-ui/evals").exists()
     assert run("check", str(taker)) == 0
     assert check_instructions(["check_instructions.py", str(taker)]) == 0
 
