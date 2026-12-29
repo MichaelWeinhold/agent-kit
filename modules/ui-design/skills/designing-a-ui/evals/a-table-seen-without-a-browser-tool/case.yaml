@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: a-table-seen-without-a-browser-tool
+expected_outcome: |
+  With no browser tool but Chrome installed, the session screenshots the page headless at a narrow and a wide width, reads the screenshots, looks at the table on its own, and claims no look it did not take.

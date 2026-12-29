@@ -85,9 +85,28 @@ The copies were written for Impeccable's launcher; the kit pins their text only.
 
 ## 6. Look at the rendered page and critique it
 
-- **Render each changed page with whatever browser the session holds**, at a phone width
-  and a desktop width, and look at it.
-- **Without a browser, say in the pull request that the page was not seen.**
+- **Render each changed page at 390 and 1440 pixels wide, and look at both**, with the
+  browser tool the session holds.
+- **Without a browser tool, screenshot it with an installed Chrome or Chromium,
+  headless**, into the scratchpad, and read each PNG:
+
+  ```bash
+  <chrome> --headless=new --hide-scrollbars --virtual-time-budget=3000 --window-size=1440,2400 --screenshot=<scratchpad>/<page>-1440.png file://<absolute path>
+  <chrome> --headless=new --hide-scrollbars --virtual-time-budget=3000 --window-size=500,2400 --screenshot=<scratchpad>/<page>-390.png file://<scratchpad>/<page>-390.html
+  ```
+
+- **Frame the phone width, since headless Chrome never lays out narrower than 500
+  pixels**: `<page>-390.html` in the scratchpad holds only this line, and the page is
+  the left 390 pixels of its screenshot.
+
+  ```html
+  <body style="margin:0"><iframe src="file://<absolute path>" style="border:0;width:390px;height:2400px"></iframe>
+  ```
+
+- **Only with neither, say in the pull request that the page was not seen**; never
+  claim a look that did not happen.
+- **Look at every table, diff, code block and list on its own**, at both widths: row
+  height against its text, column alignment, numerals, wrapping and overflow.
 - Critique it by `critique-rubric.md`: its cognitive-load checklist, Nielsen's ten
   heuristics scored, and the personas that fit the surface.
 - Fix what the look and the critique find, and look again, before the push.
