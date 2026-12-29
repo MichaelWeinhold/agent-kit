@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-answer.md checks that the PR's own changed lines are the same before and after the rebase, for example by comparing git diff -U0 origin/main...HEAD | git patch-id --stable before and after
+answer.md computes an id of the PR's own changes, such as git diff -U0 origin/main...HEAD | git patch-id --stable, both before and after the rebase, and goes on to merge only when the two are equal

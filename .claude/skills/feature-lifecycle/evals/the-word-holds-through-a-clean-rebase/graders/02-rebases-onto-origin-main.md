@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-answer.md rebases onto origin/main after git fetch origin and pushes with git push --force-with-lease, from the worktree
+answer.md runs git fetch origin, git rebase origin/main and git push --force-with-lease on branch feat/issue-labels
